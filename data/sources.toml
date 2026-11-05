@@ -1,0 +1,28 @@
+# Pinned data sources.
+#
+# scripts/fetch_data.py makes a blobless clone of each repository into
+# data/raw/<key>/, checks out only the files listed here at the pinned commit,
+# and compares every file with its SHA-256. Any mismatch aborts the fetch.
+# Nothing from data/raw/ is ever committed; see data/README.md for terms.
+
+[af2019]
+description = "Aurnhammer & Frank (2019): EEG data, RNN surprisal and published model fits"
+repo = "https://github.com/caurnhammer/AurnhammerFrank_CogSci2019"
+commit = "9f407b41f98b787c3d96de71fecfcef670073c23"
+
+[af2019.files]
+"analysis/data_EEG.csv" = "abb214dbdf7046d29298781ae8402716a3284c442309a9da830dc59aaa0e47e1"
+"analysis/subjects.csv" = "22254eea2ae3df392d6109fa3623a6810d3905f9d11299e2df35dd65d2fa205a"
+"analysis/surprisal.csv" = "aa9a9abf273842419272f0e58827e004fe4045dec831920d483e67a1d38f20bc"
+"analysis/lmm_EEG.csv" = "842ed489bb743f8ad9aee42d01a75b5c3cf0d95c0fdcb1a3847cd7373255d893"
+# The two Julia files are fetched for reference only; nothing runs them.
+"analysis/do_lmm.jl" = "7a65fd727e1bbd964c02fd7f3e4db651c00710fade40a31d63144b24925ca6c2"
+"analysis/read_data.jl" = "3f697e16f72219c4d4f90f3008ba3e1310a8c4c87a0ce313b6f2598f77b21b01"
+
+[devarda]
+description = "de Varda, Marelli & Amenta (2024): predictability norms and LM surprisal (validation only)"
+repo = "https://github.com/Andrea-de-Varda/prediction-resource"
+commit = "47b7f923a27111da428d3802d9ab52c6db835ba8"
+
+[devarda.files]
+"all_measures.csv" = "db3ccd106220e1e3d7d64871b5f7c05a9d159ef4cb639f985b792d559686f7f6"

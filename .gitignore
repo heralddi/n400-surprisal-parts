@@ -1,0 +1,27 @@
+# Fetched source data: never committed (see data/README.md)
+data/raw/
+
+# Virtual environments
+.venv/
+venv/
+env/
+*-venv/
+
+# Python build and cache files
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Editors and OS
+.DS_Store
+*.swp
+.idea/
+.vscode/

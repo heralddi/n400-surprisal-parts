@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "n400-surprisal-parts"
+version = "0.1.0"
+description = "Splitting language-model surprisal into context parts and relating them to single-trial N400 amplitudes"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Herald Bao Di" }]
+requires-python = ">=3.11"
+# The numerical stack is needed by everything except the data fetcher.
+# It is repeated as the "core" extra below, so that every group of
+# dependencies can be named on its own.
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pandas>=2.2",
+]
+
+[project.optional-dependencies]
+core = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pandas>=2.2",
+]
+dev = [
+    "pytest>=8",
+    "matplotlib>=3.8",
+]
+# Pins follow once an install test has passed. PyPI on 2026-11-05 listed
+# pymc 6.4.0, nutpie 0.16.11 and arviz 1.3.0.
+stats = [
+    "pymc",
+    "arviz",
+    "nutpie",
+]
+# Language-model scoring on a laptop; never installed in the analysis container.
+laptop = [
+    "torch==2.12.1",
+    "transformers==5.12.1",
+    "tokenizers",
+]
+# Cross-check against the wordsprobability package. Its own setup.py pins
+# nothing, and whether it works with transformers 5.x is not yet checked.
+check = [
+    "wordsprobability==0.17",
+]
+
+[project.urls]
+Repository = "https://github.com/heralddi/n400-surprisal-parts"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+testpaths = ["tests"]
+markers = [
+    "slow: long-running checks against published results (run with -m slow)",
+    "torch: needs torch and transformers (run with -m torch)",
+]
