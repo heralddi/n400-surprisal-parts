@@ -30,6 +30,22 @@ against [data/sources.toml](data/sources.toml).
 Full references, licence terms and the rules for what may be committed are in
 [data/README.md](data/README.md).
 
+## Reproduction of Aurnhammer and Frank (2019)
+
+`scripts/reproduce_af2019.py` refits all 162 published single-trial N400
+models (three architectures, nine training stages, six repetitions) with the
+maximum-likelihood fitter in `src/n400parts/lmm.py`. 160 of the 162 fits agree
+with the published values within the tolerances the script checks
+(|Δχ²| < 0.05, |Δb| < 0.001, |Δz| < 0.01).
+
+The other two are SRN networks (epoch 1, repetition 3; epoch 9, repetition 5).
+In both, the refit reaches a lower deviance than the published fit, and
+refitting with the by-participant surprisal slope variance fixed at zero comes
+close to the published values, so the original fits appear to have stopped at
+or near that boundary. `scripts/check_af2019_mismatches.py` writes this
+comparison to `results/af2019_mismatches.tsv`. Nothing was tuned to make the
+numbers agree.
+
 ## Running it
 
 ```

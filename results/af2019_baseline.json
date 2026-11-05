@@ -1,0 +1,33 @@
+{
+  "model": "N400 ~ baseline + log_freq*nr_char*word_pos + (1|subj_nr) + (0+baseline|subj_nr) + (0+log_freq|subj_nr) + (0+nr_char|subj_nr) + (0+word_pos|subj_nr) + (1|item)",
+  "deviance": 172123.61156109342,
+  "nobs": 32033,
+  "sigma2": 12.344712756188558,
+  "theta": {
+    "(1|subj_nr)": 0.19583866098499084,
+    "(0+baseline|subj_nr)": 0.05112024124544474,
+    "(0+log_freq|subj_nr)": 0.05622887153080171,
+    "(0+nr_char|subj_nr)": 0.031654067599418335,
+    "(0+word_pos|subj_nr)": 0.01613282549249069,
+    "(1|item)": 0.1408742111629687
+  },
+  "beta": {
+    "(Intercept)": -0.316256606227585,
+    "baseline": -0.42588346838863367,
+    "log_freq": -0.33911495432843913,
+    "nr_char": 0.10688254419297148,
+    "word_pos": 0.041391835329151104,
+    "log_freq:nr_char": 0.04687822576387467,
+    "log_freq:word_pos": -0.03593512794991309,
+    "nr_char:word_pos": 0.10732228276645225,
+    "log_freq:nr_char:word_pos": -0.0262674090347669
+  },
+  "converged": true,
+  "max_abs_gradient": 0.00042200554162263865,
+  "seconds": 0.408,
+  "n400parts": "0.1.0",
+  "python": "3.12.3",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "pandas": "3.1.1"
+}
