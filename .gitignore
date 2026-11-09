@@ -25,3 +25,9 @@ dist/
 *.swp
 .idea/
 .vscode/
+
+# Local review files: they name corpus words
+data/review/
+
+# Intermediate scoring shards; the assembled draws.tsv.gz and manifest.json are committed
+derived/scores/*/work/

@@ -21,12 +21,14 @@ and "false" and are mapped to booleans strictly.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
 
+from . import text
 from .fetch import raw_dir
 
 RNN_TYPES = ("SRN", "GRU", "LSTM")
@@ -246,3 +248,48 @@ def match_devarda(devarda: pd.DataFrame, sentences: pd.Series, token_table: pd.D
     if out["item"].duplicated().any():
         raise ValueError("several de Varda rows match the same corpus token")
     return out.reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Word types
+# ---------------------------------------------------------------------------
+
+def type_table(tok: pd.DataFrame, analysable_items: Collection[int] = ()) -> pd.DataFrame:
+    """One row per word type of the corpus, with its integer id.
+
+    A type is identified by its key: the normalised word (text.normalise_word,
+    which strips leading and trailing punctuation) casefolded, so a word
+    capitalised at the start of a sentence and the same word elsewhere are one
+    type. type_id is the 1-based position of the key in the sorted list of the
+    distinct keys of all tokens of the corpus. The rule depends only on the
+    fetched data, so every machine derives the same ids, and the committed
+    decision files in data/lists/ can refer to types by id without naming any
+    word.
+
+    Columns: type_id, key, n_tokens, n_analysable (tokens whose item is in
+    analysable_items) and n_initial (sentence-initial tokens).
+    """
+    keys = tok["word"].map(text.type_key)
+    frame = pd.DataFrame({
+        "key": keys,
+        "analysable": tok["item"].isin(set(analysable_items)),
+        "initial": tok["word_pos"] == 1,
+    })
+    grouped = frame.groupby("key", sort=True).agg(
+        n_tokens=("key", "size"), n_analysable=("analysable", "sum"), n_initial=("initial", "sum"))
+    out = grouped.reset_index()
+    out.insert(0, "type_id", np.arange(1, len(out) + 1))
+    out["n_analysable"] = out["n_analysable"].astype(int)
+    out["n_initial"] = out["n_initial"].astype(int)
+    return out
+
+
+def type_id_map(types: pd.DataFrame) -> dict[str, int]:
+    """Type key -> type_id, from a type_table."""
+    return dict(zip(types["key"], types["type_id"].astype(int), strict=True))
+
+
+def token_type_ids(tok: pd.DataFrame, types: pd.DataFrame) -> pd.Series:
+    """The type_id of every row of a token table."""
+    ids = type_id_map(types)
+    return tok["word"].map(lambda w: ids[text.type_key(w)]).rename("type_id")

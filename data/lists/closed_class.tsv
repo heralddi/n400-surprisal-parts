@@ -1,0 +1,534 @@
+# Closed-class labels for the analysable word types, keyed by type id.
+# type_id: the rank of the type among all word types of the corpus; see n400parts.data.type_table for the exact rule.
+# label: closed = determiners, pronouns (possessives included), prepositions and particles, conjunctions and
+#   subordinators, auxiliaries and modals, negation and infinitival to; open = everything else. A type with several
+#   uses carries the label of its majority use in these sentences; the note says where that mattered.
+# Status: proposed labels (2026-11-09), to be reviewed by the author. `make review-lists` writes
+#   data/review/closed_class_review.tsv (not committed) with the words behind the ids; edit the labels there and
+#   run `python scripts/make_review_lists.py --apply` to write them back here.
+type_id	label	note
+1	closed	
+2	open	
+3	closed	
+4	closed	
+5	open	proper name
+6	closed	
+7	open	adverb
+8	closed	
+9	open	
+13	open	proper name
+14	open	proper name
+16	closed	
+17	open	adverb
+18	closed	
+19	open	adverb
+20	closed	copula and auxiliary uses both counted as closed
+21	open	
+22	closed	
+23	closed	
+25	open	proper name
+26	open	
+28	closed	
+30	closed	
+32	closed	copula and auxiliary uses both counted as closed
+33	open	
+35	open	
+36	open	
+38	closed	
+39	closed	particle of a phrasal verb
+40	open	
+41	closed	
+42	open	
+43	open	
+44	closed	particle in 6 of 7 uses, noun once
+46	open	
+48	open	proper name
+49	open	
+50	open	proper name
+51	open	
+52	open	
+53	closed	copula and auxiliary uses both counted as closed
+54	closed	copula and auxiliary uses both counted as closed
+55	closed	subordinator in 2 of 3 uses
+56	open	
+57	closed	
+58	open	
+59	open	proper name
+60	closed	
+61	open	
+62	open	
+64	open	
+65	open	
+66	open	
+68	open	
+69	open	
+70	open	
+71	open	
+72	open	
+73	open	
+74	open	
+75	open	
+76	open	
+77	open	
+79	open	
+80	open	
+81	open	
+83	open	
+85	open	
+86	open	
+88	closed	
+89	open	
+90	closed	
+91	open	
+92	open	
+93	open	
+94	open	
+95	closed	
+97	closed	modal with negation
+101	open	
+102	open	
+103	open	
+105	open	
+107	open	
+108	open	
+110	open	proper name
+112	open	
+113	open	
+114	open	
+117	open	
+118	open	
+119	open	
+121	open	
+122	open	
+123	open	
+124	open	
+127	open	
+128	open	
+129	open	
+130	closed	
+133	open	
+134	open	
+135	open	
+136	open	
+138	open	
+139	open	
+144	open	
+145	open	
+146	open	
+148	open	
+149	open	
+153	open	tie: one auxiliary and one main-verb use; labelled with the lemma's majority
+155	open	
+157	open	main verb in 3 of 4 uses
+159	open	
+161	open	proper name
+162	open	
+164	closed	
+165	open	
+166	open	
+167	open	
+168	open	
+169	open	
+170	open	
+171	open	
+173	open	
+174	open	
+177	open	
+178	open	
+180	open	
+182	closed	
+183	open	proper name
+184	open	adverb
+186	open	
+187	open	
+191	open	
+193	open	
+194	open	
+195	open	
+196	open	
+197	open	
+198	open	
+199	open	
+201	open	
+203	open	
+204	open	
+206	open	
+208	open	
+209	open	
+210	open	
+211	open	
+212	open	
+213	open	
+214	open	
+215	closed	
+216	open	
+217	open	
+218	open	
+219	open	
+220	open	
+221	closed	numeral in a clock-time expression; decide a uniform rule for numerals
+222	open	
+223	open	proper name
+224	open	proper name
+227	closed	
+228	open	noun inside a complex preposition
+229	open	proper name
+230	open	
+231	open	
+232	open	
+233	open	
+234	open	proper name
+235	open	
+236	open	
+237	open	
+239	open	
+240	open	
+241	open	
+242	open	
+244	open	
+246	open	
+247	open	
+248	open	
+250	open	
+251	open	
+252	closed	auxiliary in 8 of 12 uses
+253	open	
+254	closed	predeterminer quantifier
+256	open	
+257	open	
+258	open	
+259	open	
+261	closed	tie: one auxiliary and one main-verb use; labelled with the lemma's majority
+263	open	
+264	open	main verb in 4 of 5 uses, auxiliary once
+265	closed	
+268	open	
+269	open	
+270	open	
+271	open	
+272	open	
+273	open	
+275	open	
+276	open	
+278	closed	possessive and object pronoun
+279	closed	
+280	open	
+282	closed	
+284	closed	
+285	open	
+286	open	
+287	open	noun used adverbially
+288	open	
+289	open	
+290	open	
+291	open	
+292	open	
+293	closed	
+297	closed	
+299	closed	
+302	closed	complex preposition
+303	closed	
+304	open	
+305	closed	copula and auxiliary uses both counted as closed
+306	closed	
+313	open	proper name
+317	open	proper name
+321	open	focus adverb
+324	open	
+325	open	
+327	open	
+328	open	
+330	open	
+331	open	
+332	open	
+333	open	
+334	open	
+336	open	
+339	open	
+340	open	
+342	open	
+343	open	
+344	open	
+345	open	
+348	open	main verb in all 3 uses
+350	open	
+353	closed	preposition or comparative use in all 7 occurrences
+354	open	
+356	open	
+357	open	
+358	closed	quantifier or degree use in 4 of 5 occurrences, adjective once
+359	open	
+362	open	
+364	open	
+365	open	proper name
+366	open	
+367	open	
+368	open	
+369	open	
+371	open	proper name
+372	open	
+373	open	
+375	closed	
+376	open	
+377	open	
+380	open	proper name
+381	open	proper name
+382	open	first half of a split compound
+383	open	proper name
+384	open	
+385	open	
+386	open	
+387	closed	quantifier or comparative determiner
+388	open	
+389	open	superlative marker
+390	open	
+391	open	
+392	open	
+393	open	
+394	open	
+395	open	
+396	closed	quantifier in 2 of 3 uses, degree adverb once
+397	open	
+398	open	
+399	closed	
+400	closed	
+401	open	
+402	open	
+403	open	
+404	open	
+405	closed	negative adverb, counted as negation
+407	closed	
+409	open	
+413	closed	
+414	closed	
+415	open	adverb
+416	open	
+417	closed	
+418	closed	
+419	open	
+420	open	
+421	open	
+422	open	
+423	open	
+424	closed	
+425	open	adverb
+426	closed	numeral; numerals are not in the listed categories, decide a uniform rule
+427	closed	
+428	open	focus adverb
+429	open	
+430	closed	
+431	closed	
+432	closed	
+433	closed	
+434	open	locative adverb here; also a preposition
+435	closed	
+437	open	
+440	open	
+442	open	proper name
+443	open	
+445	open	
+447	open	proper name
+449	open	proper name
+450	open	
+451	open	
+452	open	
+453	open	
+455	open	
+456	open	
+459	open	
+461	open	
+462	open	
+466	open	
+467	open	
+469	open	
+470	open	
+471	open	
+472	open	
+473	open	
+474	open	
+475	open	adverb of a semi-modal expression
+476	open	
+477	open	
+479	open	
+481	open	
+482	open	proper name
+483	open	
+484	open	
+487	open	
+488	open	
+490	closed	particle
+492	open	
+494	open	
+496	open	proper name
+498	open	
+499	open	proper name
+500	open	
+501	open	
+502	open	
+503	open	
+504	open	
+505	open	
+506	open	
+507	open	
+508	open	
+509	closed	
+510	open	
+511	closed	
+514	open	
+516	open	
+518	closed	
+520	open	
+522	open	
+523	open	
+524	open	
+526	open	
+527	open	
+529	closed	
+530	open	
+531	open	
+532	open	
+533	open	
+534	open	
+535	open	
+536	open	
+537	open	
+538	open	
+539	open	
+540	open	
+541	open	
+542	open	degree adverb
+543	open	
+544	closed	
+545	closed	
+546	open	indefinite adverb
+547	open	
+548	open	adverb
+549	open	
+551	open	
+552	open	
+553	open	
+554	open	
+555	open	
+556	open	
+557	open	
+558	open	
+559	open	
+560	open	
+561	open	
+562	open	
+563	open	
+565	open	adverb
+566	open	
+567	open	
+568	open	
+570	open	
+574	open	
+575	open	
+576	open	
+577	open	
+578	open	
+579	open	
+580	open	
+581	open	
+582	open	
+583	open	
+584	open	
+586	open	
+587	open	
+588	open	
+589	open	
+590	closed	
+591	open	
+592	closed	determiner, demonstrative, complementiser and subordinator uses, all closed
+593	closed	
+594	closed	
+595	closed	
+596	closed	existential use
+597	closed	
+598	closed	
+600	open	
+601	open	
+602	open	
+603	open	
+604	closed	numeral in a clock-time expression; decide a uniform rule for numerals
+605	closed	
+607	open	
+608	open	
+609	closed	numeral; numerals are not in the listed categories, decide a uniform rule
+610	closed	
+611	open	
+612	open	
+613	open	
+615	open	
+616	closed	
+617	open	
+618	open	
+619	closed	infinitival marker and preposition
+620	open	adverb
+621	open	
+622	open	
+627	open	degree adverb
+628	open	
+629	open	
+630	closed	
+631	open	
+632	open	
+635	open	
+636	open	
+638	open	
+639	open	
+641	open	
+642	closed	numeral; numerals are not in the listed categories, decide a uniform rule
+643	closed	
+644	closed	
+645	closed	
+646	closed	
+647	open	
+648	open	
+649	open	
+650	open	degree adverb
+651	open	
+653	open	
+654	open	
+657	open	
+658	open	
+659	open	
+660	open	
+661	open	
+662	open	
+663	open	
+665	open	
+666	open	
+667	open	
+668	closed	copula and auxiliary uses both counted as closed
+669	open	
+671	open	
+673	open	
+674	open	
+675	closed	
+677	open	
+678	open	
+679	open	
+680	open	adverb
+681	open	
+682	closed	copula and auxiliary uses both counted as closed
+683	closed	
+684	closed	indefinite determiner or pronoun
+685	closed	
+688	open	
+689	closed	
+691	closed	
+693	open	
+694	open	
+695	closed	
+696	closed	
+697	open	
+699	open	
+700	closed	
+702	open	
+703	open	
+704	open	
+705	open	
+707	closed	
+710	open	
+711	closed	

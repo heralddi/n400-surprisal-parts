@@ -1,0 +1,113 @@
+# Sentence-initial case decisions, keyed by type id.
+# type_id: the rank of the type among all word types of the corpus; see n400parts.data.type_table for the exact rule.
+# keep_case: 1 = a sentence-initial token of this type keeps its capital letter when it is normalised (names and
+#   I-forms); 0 = its first letter is lowercased, because it is capitalised only for starting the sentence.
+# Status: proposed decisions (2026-11-09), to be reviewed by the author. `make review-lists` writes
+#   data/review/sentence_initial_case_review.tsv (not committed) with the words; edit keep_case there and run
+#   `python scripts/make_review_lists.py --apply` to write the decisions back here.
+type_id	keep_case	note
+1	0	
+6	0	
+10	1	proper name
+11	1	proper name
+12	1	proper name
+15	1	proper name
+16	0	
+24	1	proper name
+25	1	proper name
+27	1	proper name
+29	1	proper name
+37	1	proper name
+63	1	proper name
+67	1	proper name
+78	1	proper name
+84	1	proper name
+87	0	
+109	1	proper name
+116	1	proper name
+120	1	proper name
+125	0	
+142	1	proper name
+151	0	
+152	1	proper name
+160	0	
+175	1	proper name
+181	1	proper name
+185	1	proper name
+202	0	
+205	0	
+213	0	
+227	0	
+238	1	proper name
+244	0	
+245	1	proper name
+260	1	proper name
+264	0	
+265	0	
+266	0	
+274	1	proper name
+277	1	proper name
+284	0	
+293	1	first-person pronoun form
+294	1	first-person pronoun form
+295	1	proper name
+297	0	
+299	0	
+306	0	
+308	1	proper name
+309	1	proper name
+310	1	proper name
+311	1	proper name
+312	1	proper name
+316	1	proper name
+318	1	proper name
+320	1	proper name
+323	1	proper name
+338	1	proper name
+348	0	
+349	0	
+351	1	proper name
+363	0	
+374	1	proper name
+377	0	
+379	1	proper name
+408	0	
+410	0	
+411	0	
+415	0	
+426	0	
+448	1	proper name
+464	0	
+486	1	proper name
+489	1	proper name
+493	0	
+495	1	proper name
+511	0	
+525	0	
+528	1	proper name
+550	1	proper name (as spelled in the data)
+564	1	proper name
+585	1	proper name
+587	0	
+593	0	
+596	0	
+598	0	
+599	0	
+601	0	
+605	0	
+606	1	proper name
+623	1	proper name
+624	1	proper name
+626	1	proper name
+640	0	
+644	0	
+664	1	proper name
+675	0	
+676	0	
+686	0	
+687	0	
+690	0	
+692	1	proper name
+707	0	
+708	0	
+709	0	
