@@ -3,9 +3,9 @@
 # label: closed = determiners, pronouns (possessives included), prepositions and particles, conjunctions and
 #   subordinators, auxiliaries and modals, negation and infinitival to; open = everything else. A type with several
 #   uses carries the label of its majority use in these sentences; the note says where that mattered.
-# Status: proposed labels (2026-11-09), to be reviewed by the author. `make review-lists` writes
-#   data/review/closed_class_review.tsv (not committed) with the words behind the ids; edit the labels there and
-#   run `python scripts/make_review_lists.py --apply` to write them back here.
+# Status: reviewed; written back from data/review/closed_class_review.tsv on 2026-11-09 by
+#   make_review_lists.py --apply. To revise a decision, run `make review-lists`, edit the review file and
+#   apply it again.
 type_id	label	note
 1	closed	
 2	open	
@@ -166,7 +166,7 @@ type_id	label	note
 218	open	
 219	open	
 220	open	
-221	closed	numeral in a clock-time expression; decide a uniform rule for numerals
+221	open	numeral in a clock-time expression; decide a uniform rule for numerals
 222	open	
 223	open	proper name
 224	open	proper name
@@ -256,7 +256,7 @@ type_id	label	note
 354	open	
 356	open	
 357	open	
-358	closed	quantifier or degree use in 4 of 5 occurrences, adjective once
+358	open	quantifier or degree use in 4 of 5 occurrences, adjective once
 359	open	
 362	open	
 364	open	
@@ -312,7 +312,7 @@ type_id	label	note
 423	open	
 424	closed	
 425	open	adverb
-426	closed	numeral; numerals are not in the listed categories, decide a uniform rule
+426	open	numeral; numerals are not in the listed categories, decide a uniform rule
 427	closed	
 428	open	focus adverb
 429	open	
@@ -450,11 +450,11 @@ type_id	label	note
 601	open	
 602	open	
 603	open	
-604	closed	numeral in a clock-time expression; decide a uniform rule for numerals
+604	open	numeral in a clock-time expression; decide a uniform rule for numerals
 605	closed	
 607	open	
 608	open	
-609	closed	numeral; numerals are not in the listed categories, decide a uniform rule
+609	open	numeral; numerals are not in the listed categories, decide a uniform rule
 610	closed	
 611	open	
 612	open	
@@ -478,7 +478,7 @@ type_id	label	note
 638	open	
 639	open	
 641	open	
-642	closed	numeral; numerals are not in the listed categories, decide a uniform rule
+642	open	numeral; numerals are not in the listed categories, decide a uniform rule
 643	closed	
 644	closed	
 645	closed	

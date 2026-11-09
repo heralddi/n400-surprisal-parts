@@ -2,9 +2,9 @@
 # type_id: the rank of the type among all word types of the corpus; see n400parts.data.type_table for the exact rule.
 # keep_case: 1 = a sentence-initial token of this type keeps its capital letter when it is normalised (names and
 #   I-forms); 0 = its first letter is lowercased, because it is capitalised only for starting the sentence.
-# Status: proposed decisions (2026-11-09), to be reviewed by the author. `make review-lists` writes
-#   data/review/sentence_initial_case_review.tsv (not committed) with the words; edit keep_case there and run
-#   `python scripts/make_review_lists.py --apply` to write the decisions back here.
+# Status: reviewed; written back from data/review/sentence_initial_case_review.tsv on 2026-11-09 by
+#   make_review_lists.py --apply. To revise a decision, run `make review-lists`, edit the review file and
+#   apply it again.
 type_id	keep_case	note
 1	0	
 6	0	
