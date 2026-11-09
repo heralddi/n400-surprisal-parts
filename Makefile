@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow reproduce
+.PHONY: fetch test test-slow reproduce score review-lists
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -19,3 +19,13 @@ test-slow:
 reproduce:
 	$(PYTHON) scripts/reproduce_af2019.py
 	$(PYTHON) scripts/check_af2019_mismatches.py
+
+# Score the design sequences with the language models in configs/laptop.toml
+# (laptop only: needs `pip install -e '.[laptop]'`; see docs/laptop.md).
+score:
+	$(PYTHON) -m n400parts.score --config configs/laptop.toml
+
+# Local review files (data/review/, not committed) showing the words behind
+# the type ids of data/lists/*.tsv.
+review-lists:
+	$(PYTHON) scripts/make_review_lists.py

@@ -28,10 +28,9 @@ jobs:
         run: pytest -m 'not slow and not torch'
 
   torch:
-    # Placeholder: the language-model scoring code and its tests
-    # (tests/test_lm_hf.py) do not exist yet, so this job is skipped.
-    # Remove the `if: false` line when they land.
-    if: false
+    # The language-model adapter and its tests (tests/test_lm_hf.py): a tiny
+    # randomly initialised model and a tokenizer trained on invented
+    # sentences, so nothing is downloaded from the Hub.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -39,14 +38,16 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install CPU torch
-        # Whether download.pytorch.org is reachable from Actions is unverified;
-        # fall back to the PyPI wheel.
+        # The CPU wheel is a fraction of the size of the default PyPI build;
+        # whether download.pytorch.org is reachable from Actions is unverified,
+        # so fall back to the PyPI wheel.
         run: |
           pip install torch==2.12.1 --index-url https://download.pytorch.org/whl/cpu \
             || pip install torch==2.12.1
       - name: Install
         run: pip install -e '.[dev]' transformers==5.12.1 tokenizers
       - name: Fetch the pinned source data
+        # Into data/raw/ only; the data are never uploaded as artifacts.
         run: python scripts/fetch_data.py
       - name: Torch tests
         env:

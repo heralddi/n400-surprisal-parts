@@ -1,0 +1,33 @@
+# Language-model scoring on the laptop:
+#
+#     python -m n400parts.score --config configs/laptop.toml
+#
+# See docs/laptop.md for the full sequence of commands.
+
+[scoring]
+# gpt2 is the primary language model and the only one the analysis needs.
+# The other three are optional secondary models with the same conventions
+# (byte-level BPE with a space marker); remove the leading "# " to score them.
+models = [
+    "gpt2",
+    # "gpt2-medium",
+    # "EleutherAI/pythia-160m",
+    # "EleutherAI/pythia-410m",
+]
+
+# Sequences per forward pass. Larger is faster up to the memory limit
+# (16 sequences of GPT-2 small need well under 1 GB).
+batch_size = 16
+
+# Where the committed design files are read and the scores are written,
+# relative to the repository root.
+design_dir = "derived/design"
+out_dir = "derived/scores"
+
+# CPU threads for torch; leave unset to use torch's default.
+# threads = 4
+
+[revisions]
+# Optional pins of model revisions (commit hashes on the Hugging Face Hub).
+# The resolved revision is written to the manifest whether or not it is pinned.
+# gpt2 = "<commit hash from the model page>"

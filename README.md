@@ -54,6 +54,7 @@ make fetch       # pinned source files into data/raw/
 make test        # fast tests, including checks on the fetched data
 make test-slow   # reference fits against published values, simulation checks
 make reproduce   # refit every network, then look closer at the largest differences
+make score       # laptop only: language-model scoring of the design sequences (see docs/laptop.md)
 ```
 
 `make reproduce` writes the comparison with the published fits to
