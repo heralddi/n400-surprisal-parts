@@ -1,0 +1,19 @@
+{
+  "single_token_items": {
+    "n_items": 1476,
+    "slope_uv_per_bit": -0.06057728840038965,
+    "se_uv_per_bit": 0.005448573963333911,
+    "intercept_uv": 0.06950050538423669,
+    "r": -0.278158015874497
+  },
+  "all_matched_items": {
+    "n_items": 1482,
+    "slope_uv_per_bit": -0.055348729117397445,
+    "se_uv_per_bit": 0.004878484556838566,
+    "intercept_uv": 0.03875965486982008,
+    "r": -0.28286714817402675
+  },
+  "n_analysable_trials": 32033,
+  "response": "by-item mean N400 over the analysable trials (microvolts)",
+  "predictor": "released s_GPT2 of de Varda et al. (2024), nats divided by ln 2"
+}
