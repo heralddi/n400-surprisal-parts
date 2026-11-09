@@ -1,0 +1,10 @@
+{
+  "n_words": 1487,
+  "n_multi_token": 6,
+  "max_abs_diff_uncorrected_nats": 2.7835381091301237e-05,
+  "max_abs_diff_corrected_nats": 2.7558024743079557e-05,
+  "tolerance_nats": 0.001,
+  "within_tolerance": true,
+  "model": "gpt2",
+  "wordsprobability": "0.17"
+}

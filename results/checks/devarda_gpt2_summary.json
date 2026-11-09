@@ -1,0 +1,30 @@
+{
+  "n_analysable_scored": 1487,
+  "n_unmatched_analysable": 5,
+  "unmatched_items": [
+    4302,
+    4303,
+    4304,
+    4305,
+    4306
+  ],
+  "n_matched": 1482,
+  "n_single_token": 1476,
+  "n_multi_token": 6,
+  "multi_token_items": [
+    8702,
+    10202,
+    10606,
+    11902,
+    11906,
+    16506
+  ],
+  "n_token_count_disagreements": 0,
+  "max_abs_diff_nats": 0.0002686761925749792,
+  "mean_abs_diff_nats": 3.991325704718824e-05,
+  "median_released_single_token_nats": 3.903528110297697,
+  "tolerance_nats": 0.001,
+  "within_tolerance": true,
+  "model_slug": "gpt2",
+  "scores_sha256": "eb459d644e2f146051b7d08b45202f3f2cecbf41f8d3d336bf27a8d69f09e33e"
+}
