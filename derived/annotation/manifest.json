@@ -1,0 +1,117 @@
+{
+  "n400parts": "0.1.0",
+  "written": "2026-11-09",
+  "python": "3.12.3",
+  "platform": "Linux x86_64",
+  "libraries": {
+    "spacy": "3.8.18",
+    "benepar": "0.2.0",
+    "torch": "2.12.1",
+    "transformers": "4.57.6",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1"
+  },
+  "spacy_model": {
+    "name": "en_core_web_md",
+    "version": "3.8.0",
+    "sha256": "aa02a27d7a7f1e0b8f67f31f74b0e7a01302151af64521d5e26f1fd5dead1171",
+    "vectors": {
+      "name": "en_vectors",
+      "width": 300,
+      "keys": 684830,
+      "rows": 20000,
+      "distinct_rows": 10112
+    }
+  },
+  "benepar_model": {
+    "name": "benepar_en3",
+    "sha256": "b236361a473f6b5299e8f3974841b98b505ffe24a47d0a1b4859fcb14f272453"
+  },
+  "model_hash_rule": "SHA-256 over one line per file of the model folder, sorted by path: the relative path, a tab, the SHA-256 of the file, a newline",
+  "pipeline": [
+    "tok2vec",
+    "tagger",
+    "one_sentence",
+    "parser",
+    "attribute_ruler",
+    "lemmatizer",
+    "ner",
+    "benepar"
+  ],
+  "source": {
+    "af2019_commit": "9f407b41f98b787c3d96de71fecfcef670073c23",
+    "data_EEG_sha256": "abb214dbdf7046d29298781ae8402716a3284c442309a9da830dc59aaa0e47e1"
+  },
+  "files": {
+    "features.tsv": {
+      "sha256": "24e20475ee301c4b0f6bb7f298c5ad1c52a005bee9c5a2998b3e78e72b6c85f4",
+      "rows": 1931,
+      "columns": [
+        "sent_nr",
+        "word_pos",
+        "item",
+        "n_tokens",
+        "n_dependents",
+        "head_distance",
+        "depth",
+        "closure",
+        "semantic_distance",
+        "has_vector",
+        "upos_code"
+      ]
+    },
+    "upos_codes.tsv": {
+      "sha256": "4f9d3adb1e3111d27056857c18b1efeef05b18651aeb82ef3845fcca712efcb3",
+      "rows": 18
+    }
+  },
+  "missing_value": "an empty semantic_distance field",
+  "counts": {
+    "n_sentences": 205,
+    "n_words": 1931,
+    "n_spacy_tokens": 2184,
+    "n_multi_token_words": 252,
+    "n_words_without_vector": 1,
+    "n_words_without_semantic_distance": 206,
+    "n_distinct_main_token_forms": 697,
+    "n_distinct_vectors": 243,
+    "n_sentences_parser_would_split": 2,
+    "sent_nrs_parser_would_split": [
+      98,
+      176
+    ],
+    "n_alignment_failures": 0,
+    "n_targets": 1487,
+    "n_targets_multi_token": 1,
+    "n_targets_without_vector": 0,
+    "n_targets_without_semantic_distance": 1,
+    "n_targets_distinct_main_token_forms": 524,
+    "n_targets_distinct_vectors": 194
+  },
+  "check_sample": {
+    "seed": 20261109,
+    "n": 20,
+    "sent_nrs": [
+      59,
+      64,
+      65,
+      75,
+      82,
+      92,
+      96,
+      108,
+      135,
+      137,
+      138,
+      144,
+      154,
+      155,
+      157,
+      158,
+      181,
+      192,
+      198,
+      235
+    ]
+  }
+}

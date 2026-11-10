@@ -48,6 +48,18 @@ laptop = [
 check = [
     "wordsprobability==0.17",
 ]
+# Parsing of the sentences with spaCy and Benepar (src/n400parts/annotate.py,
+# docs/parsing.md). This is a separate environment: Benepar needs transformers
+# below version 5 and "laptop" pins version 5, so the two are never installed
+# together. The spaCy model comes as a wheel from the spaCy model releases;
+# the Benepar model is fetched afterwards with benepar.download('benepar_en3').
+parse = [
+    "spacy>=3.8,<3.9",
+    "benepar==0.2.0",
+    "torch==2.12.1",
+    "transformers<5",
+    "en_core_web_md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl",
+]
 
 [project.urls]
 Repository = "https://github.com/heralddi/n400-surprisal-parts"
@@ -61,4 +73,5 @@ testpaths = ["tests"]
 markers = [
     "slow: long-running checks against published results (run with -m slow)",
     "torch: needs torch and transformers (run with -m torch)",
+    "parse: needs spaCy, Benepar and their models, in the parse environment only (run with -m parse)",
 ]

@@ -1,7 +1,8 @@
 name: repro
 
 # The slow checks: the reference fits against the published values and the
-# simulated coverage of the Wald intervals.
+# simulated coverage of the Wald intervals; and the parsing pipeline, which
+# needs an environment of its own and two downloaded models.
 on:
   workflow_dispatch:
   schedule:
@@ -29,3 +30,31 @@ jobs:
         env:
           REQUIRE_DATA: "1"
         run: pytest -m slow
+
+  parse:
+    # The annotation pipeline on invented sentences (tests/test_annotate.py),
+    # in the parse environment of docs/parsing.md: Benepar needs transformers
+    # below version 5, so this cannot share a job with the torch tests. No
+    # corpus data are needed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install CPU torch
+        # As in ci.yml: the CPU wheel if download.pytorch.org is reachable,
+        # else the PyPI wheel.
+        run: |
+          pip install torch==2.12.1 --index-url https://download.pytorch.org/whl/cpu \
+            || pip install torch==2.12.1
+      - name: Install the parse environment
+        # The extra includes the en_core_web_md wheel from the spaCy model
+        # releases on GitHub.
+        run: pip install -e '.[dev,parse]'
+      - name: Download the Benepar model
+        run: python -c "import benepar, sys; sys.exit(0 if benepar.download('benepar_en3') else 1)"
+      - name: Parse tests
+        env:
+          REQUIRE_PARSE: "1"
+        run: pytest -m parse
