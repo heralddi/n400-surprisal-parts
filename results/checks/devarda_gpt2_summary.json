@@ -26,5 +26,5 @@
   "tolerance_nats": 0.001,
   "within_tolerance": true,
   "model_slug": "gpt2",
-  "scores_sha256": "eb459d644e2f146051b7d08b45202f3f2cecbf41f8d3d336bf27a8d69f09e33e"
+  "scores_sha256": "e9c3ea432ac8966b9c548bf50e6612c1fa9fc4c2fc835ca23d5d6590a3b7ab00"
 }

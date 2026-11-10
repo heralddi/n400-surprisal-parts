@@ -19,16 +19,16 @@
   "pandas": "3.1.1",
   "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
   "cpu": "arm",
-  "started": "2026-11-09T17:09:30+00:00",
-  "finished": "2026-11-09T17:14:33+00:00",
+  "started": "2026-11-10T17:15:01+00:00",
+  "finished": "2026-11-10T18:14:51+00:00",
   "runs": 1,
   "config_sha256": "ff614644479910827b53d352d8f0d22f28ca94fa4673f39b25d4766f9b40ab38",
   "design_sha256": {
-    "bag_draws.tsv": "0bd9be1356c0af56a42e0595541cc472b969c14d50c821bb1e9113c2a6ca950f",
-    "ctrl_draws.tsv": "a98ef9a9f855c3e4580499a643c7fe213be9c0a7def0be706b8639d761878409"
+    "bag_draws.tsv": "890eea8468788481ffa0937c33e4eeb655eecd00173cd39e35117304cc396248",
+    "ctrl_draws.tsv": "279bdc5192fc7a1623f08250ad5b2fb46d12985efb29b50633958df3d6540471"
   },
   "lists_sha256": {
-    "closed_class.tsv": "83c915fbcabbb84ee2de8070d0755bcd4cbf7526bfb35581f9b672487b82188b",
+    "closed_class.tsv": "b9db89281c412d9ca7615d1dd777088a901997f4a6c3a5a8d009a1c08b119ee5",
     "sentence_initial_case.tsv": "cdd7080c6d7a926deb4c2c43acb490f2b8ff11e342913035b37d8e83db9c57ce"
   },
   "keep_case_type_ids": [
@@ -95,17 +95,17 @@
   },
   "output": {
     "file": "draws.tsv.gz",
-    "sha256": "eb459d644e2f146051b7d08b45202f3f2cecbf41f8d3d336bf27a8d69f09e33e",
-    "rows": 73197
+    "sha256": "e9c3ea432ac8966b9c548bf50e6612c1fa9fc4c2fc835ca23d5d6590a3b7ab00",
+    "rows": 912024
   },
   "sequences": {
     "full": 205,
     "full_nobos": 205,
     "norm": 205,
-    "bag": 38181,
-    "ctrl": 29717
+    "bag": 174754,
+    "ctrl": 731808
   },
   "batch_size": 16,
-  "repo_commit": "b607511817c6d3898a3f2661d90e58eb874f91ac",
+  "repo_commit": "d98181d160cbc61b86b3011c815efa31a30aac19",
   "repo_dirty": true
 }
