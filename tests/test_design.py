@@ -148,12 +148,24 @@ def test_write_read_and_verify(tmp_path, toy):
     assert bag2.equals(bag) and ctrl2.equals(ctrl)
     assert manifest2 == json.loads((tmp_path / design.MANIFEST_FILE).read_text())
     # the files hold integers (and spaces, colons, tabs) only
+    assert "extends" not in manifest  # invented tables are not an extension of the first design
     for name in (design.BAG_FILE, design.CTRL_FILE):
-        body = (tmp_path / name).read_text().splitlines()[1:]
+        assert manifest["files"][name]["stored_as"] == name + ".gz"
+        body = design.read_bytes(design.stored_path(tmp_path, name)).decode().splitlines()[1:]
         assert all(set(line) <= set("0123456789 :\t") for line in body)
+    # the stored files are reproducible: the same tables give the same bytes
+    stored = {name: design.stored_path(tmp_path, name).read_bytes() for name in (design.BAG_FILE, design.CTRL_FILE)}
+    design.write_design(tmp_path, bag, ctrl, {"source": {"note": "invented"}})
+    assert stored == {name: design.stored_path(tmp_path, name).read_bytes() for name in stored}
+    # the first draws only
+    bag3, ctrl3, _ = design.read_design(tmp_path, m_bag=3, m_ctrl=2)
+    assert bag3.groupby("item").size().eq(3).all() and ctrl3.groupby("item").size().eq(2).all()
+    assert bag3.equals(bag[bag["draw"] < 3].reset_index(drop=True))
     # a changed file is caught
-    path = tmp_path / design.CTRL_FILE
-    path.write_text(path.read_text().replace("\n", "\n", 1) + "9:9\n")
+    path = design.stored_path(tmp_path, design.CTRL_FILE)
+    changed = ctrl.copy()
+    changed.loc[0, "refs"] = "9:9"
+    design.write_table(path, changed)
     with pytest.raises(design.DesignError, match="does not match"):
         design.read_design(tmp_path)
     with pytest.raises(design.DesignError, match="not found"):
@@ -176,6 +188,19 @@ def test_committed_files_match_their_manifest(committed):
     assert manifest["m_bag"] == design.M_BAG and manifest["m_ctrl"] == design.M_CTRL
     assert manifest["files"][design.BAG_FILE]["rows"] == len(bag)
     assert manifest["files"][design.CTRL_FILE]["rows"] == len(ctrl)
+    assert design.content_hashes(bag, ctrl) == design.design_hashes(manifest)
+
+
+def test_committed_design_begins_with_the_first_design(committed):
+    """Cut to 50 bag and 20 control draws, the tables are the first design, byte for byte."""
+    bag, ctrl, manifest = committed
+    first = design.FIRST_DESIGN
+    assert manifest["extends"] == {"m_bag": first["m_bag"], "m_ctrl": first["m_ctrl"], "files": first["files"],
+                                   "note": manifest["extends"]["note"]}
+    assert design.content_hashes(*design.cut(bag, ctrl, first["m_bag"], first["m_ctrl"])) == first["files"]
+    assert design.extends_first_design(bag, ctrl)
+    assert design.depth_of(manifest, first["files"]) == (first["m_bag"], first["m_ctrl"])
+    assert design.depth_of(manifest, design.design_hashes(manifest)) == (design.M_BAG, design.M_CTRL)
 
 
 def test_committed_files_fit_the_data(eeg, analysable, committed):
@@ -189,8 +214,19 @@ def test_committed_files_fit_the_data(eeg, analysable, committed):
     design.check_design(bag, ctrl, table, tokens)
 
 
-def test_committed_files_are_regenerated_exactly(eeg, analysable, committed):
+def test_committed_draws_of_some_targets_are_regenerated_exactly(eeg, analysable, committed):
     """The seeds fix every draw; a different result would mean numpy changed its algorithms."""
+    bag, ctrl, _ = committed
+    tokens = data.tokens(eeg)
+    table = design.targets(tokens, analysable["item"])
+    some = table.iloc[::37]
+    items = set(some["item"])
+    assert design.make_bag_draws(some).equals(bag[bag["item"].isin(items)].reset_index(drop=True))
+    assert design.make_ctrl_draws(some, tokens).equals(ctrl[ctrl["item"].isin(items)].reset_index(drop=True))
+
+
+@pytest.mark.slow
+def test_committed_files_are_regenerated_exactly(eeg, analysable, committed):
     bag, ctrl, _ = committed
     tokens = data.tokens(eeg)
     table = design.targets(tokens, analysable["item"])

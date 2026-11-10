@@ -111,6 +111,27 @@ def _mixture_condition(draws: pd.DataFrame, cond: str, lp: pd.Series, items: pd.
     return table.reindex(items)
 
 
+def restrict(draws: pd.DataFrame, bag_design: pd.DataFrame, ctrl_design: pd.DataFrame) -> pd.DataFrame:
+    """The scored table cut down to the draws of shorter design tables.
+
+    A table scored with more draws per target holds every sequence of the
+    first draws, because a sequence is stored under the index of its first
+    draw. This keeps the rows the shorter design needs and gives them the
+    multiplicities they have in it; the sentence passes are kept as they are.
+    """
+    kept = [draws[~draws["cond"].isin(["bag", "ctrl"])]]
+    for cond, table, column in (("bag", bag_design, "perm"), ("ctrl", ctrl_design, "refs")):
+        wanted = design.distinct(table, column)[["item", "draw", "mult"]]
+        rows = draws[draws["cond"] == cond].drop(columns="mult").merge(wanted, on=["item", "draw"], how="inner")
+        if len(rows) != len(wanted):
+            raise ValueError(f"condition {cond}: {len(wanted) - len(rows)} sequences of the design were not scored")
+        kept.append(rows[DRAW_COLUMNS])
+    table = pd.concat(kept, ignore_index=True)
+    order = {c: i for i, c in enumerate(CONDITIONS)}
+    table["_c"] = table["cond"].map(order)
+    return table.sort_values(["item", "_c", "draw"]).drop(columns="_c").reset_index(drop=True)[DRAW_COLUMNS]
+
+
 def summarise(draws: pd.DataFrame, bag_design: pd.DataFrame, ctrl_design: pd.DataFrame,
               corrected: bool = True) -> pd.DataFrame:
     """One row per target: the four surprisals, the three parts, MC errors and split halves (bits).

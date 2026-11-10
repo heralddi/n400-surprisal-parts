@@ -542,7 +542,9 @@ def read_scores(slug: str, out_dir: Path | None = None, design_dir: Path | None 
     """The scored table of a model and its manifest, after checking what the table was produced from.
 
     The manifest's output hash must match the file, its design hashes must
-    match the design files in design_dir (default derived/design), and its
+    be those of the design files in design_dir (default derived/design) or of
+    the first design that they extend (the returned manifest then says under
+    design_depth how many draws per target the table covers), and its
     keep_case type ids must equal keep_case_ids (default: the committed
     decisions in data/lists/sentence_initial_case.tsv, read with the fetched
     data). A mismatch means the scores were produced from other inputs than
@@ -564,10 +566,11 @@ def read_scores(slug: str, out_dir: Path | None = None, design_dir: Path | None 
     if found != manifest["output"]["sha256"]:
         raise ValueError(f"{path} does not match the SHA-256 in {manifest_path} (expected "
                          f"{manifest['output']['sha256']}, found {found}); the file was changed after it was written")
-    expected_design = design.design_hashes(design.read_manifest(design_dir))
-    if manifest["design_sha256"] != expected_design:
+    depth = design.depth_of(design.read_manifest(design_dir), manifest["design_sha256"])
+    if depth is None:
         raise ValueError(f"{path} was scored with other design files than the ones in "
                          f"{design.design_dir() if design_dir is None else design_dir}; score the model again")
+    manifest["design_depth"] = {"m_bag": depth[0], "m_ctrl": depth[1]}
     keep = sorted(int(i) for i in (current_keep_case_ids() if keep_case_ids is None else keep_case_ids))
     if sorted(int(i) for i in manifest["keep_case_type_ids"]) != keep:
         raise ValueError(f"{path} was scored with other sentence-initial case decisions than "
@@ -577,6 +580,29 @@ def read_scores(slug: str, out_dir: Path | None = None, design_dir: Path | None 
     if draws["item"].nunique() != int(manifest["items"]["n"]):
         raise ValueError(f"{path} holds {draws['item'].nunique()} targets, its manifest says {manifest['items']['n']}")
     return draws, manifest
+
+
+def read_parts(slug: str, corrected: bool = True, m_bag: int | None = None, m_ctrl: int | None = None,
+               out_dir: Path | None = None, design_dir: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    """The decomposition of every target (decompose.summarise) from a model's scores, and their manifest.
+
+    The design tables are cut to the draws the scores cover. m_bag and m_ctrl
+    ask for fewer draws still (the first ones), which shows what a smaller
+    design would have given; asking for more than the scores hold is an error.
+    The manifest gains used_draws with the numbers actually used.
+    """
+    draws, manifest = read_scores(slug, out_dir, design_dir)
+    have = manifest["design_depth"]
+    use_bag = have["m_bag"] if m_bag is None else int(m_bag)
+    use_ctrl = have["m_ctrl"] if m_ctrl is None else int(m_ctrl)
+    if use_bag > have["m_bag"] or use_ctrl > have["m_ctrl"] or use_bag < 1 or use_ctrl < 1:
+        raise ValueError(f"the scores of {slug} cover {have['m_bag']} bag and {have['m_ctrl']} control draws per "
+                         f"target; {use_bag} and {use_ctrl} were asked for")
+    bag, ctrl, _ = design.read_design(design_dir, m_bag=use_bag, m_ctrl=use_ctrl)
+    if (use_bag, use_ctrl) != (have["m_bag"], have["m_ctrl"]):
+        draws = decompose.restrict(draws, bag, ctrl)
+    manifest["used_draws"] = {"m_bag": use_bag, "m_ctrl": use_ctrl}
+    return decompose.summarise(draws, bag, ctrl, corrected=corrected), manifest
 
 
 # ---------------------------------------------------------------------------

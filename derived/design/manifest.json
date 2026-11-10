@@ -4,23 +4,34 @@
     "bag": 1,
     "ctrl": 2
   },
-  "m_bag": 50,
-  "m_ctrl": 20,
+  "m_bag": 300,
+  "m_ctrl": 500,
   "n_items": 1487,
-  "n_distinct_bag_sequences": 39019,
-  "n_distinct_ctrl_sequences": 29717,
+  "n_distinct_bag_sequences": 175755,
+  "n_distinct_ctrl_sequences": 731808,
   "files": {
     "bag_draws.tsv": {
-      "sha256": "0bd9be1356c0af56a42e0595541cc472b969c14d50c821bb1e9113c2a6ca950f",
-      "rows": 74350
+      "sha256": "890eea8468788481ffa0937c33e4eeb655eecd00173cd39e35117304cc396248",
+      "rows": 446100,
+      "stored_as": "bag_draws.tsv.gz"
     },
     "ctrl_draws.tsv": {
-      "sha256": "a98ef9a9f855c3e4580499a643c7fe213be9c0a7def0be706b8639d761878409",
-      "rows": 29740
+      "sha256": "279bdc5192fc7a1623f08250ad5b2fb46d12985efb29b50633958df3d6540471",
+      "rows": 743500,
+      "stored_as": "ctrl_draws.tsv.gz"
     }
   },
   "numpy": "2.5.4",
-  "written": "2026-11-09",
+  "written": "2026-11-10",
+  "extends": {
+    "m_bag": 50,
+    "m_ctrl": 20,
+    "files": {
+      "bag_draws.tsv": "0bd9be1356c0af56a42e0595541cc472b969c14d50c821bb1e9113c2a6ca950f",
+      "ctrl_draws.tsv": "a98ef9a9f855c3e4580499a643c7fe213be9c0a7def0be706b8639d761878409"
+    },
+    "note": "cut to these first draws, the tables are identical to the first design (2026-11-09)"
+  },
   "source": {
     "af2019_commit": "9f407b41f98b787c3d96de71fecfcef670073c23",
     "data_EEG_sha256": "abb214dbdf7046d29298781ae8402716a3284c442309a9da830dc59aaa0e47e1"

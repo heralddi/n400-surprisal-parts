@@ -39,8 +39,8 @@ python -m n400parts.score --config configs/laptop.toml --dry-run
 
 This verifies the committed design files against derived/design/manifest.json
 and prints how many sequences each model will process: 205 sentences for each
-of full, full_nobos and norm, 38,181 distinct bag orders other than the
-original one, and 29,717 distinct control contexts, 68,513 sequences per
+of full, full_nobos and norm, 174,754 distinct bag orders other than the
+original one, and 731,808 distinct control contexts, 907,177 sequences per
 model with the committed design.
 
 ```
@@ -80,6 +80,29 @@ derived/scores/gpt2/draws.tsv.gz and manifest.json; the manifest records the
 same inputs, and the analysis refuses scores whose manifest does not match
 the committed design and decisions. To score a model from scratch, delete its
 work/ folder.
+
+### Scoring again after the design was extended
+
+The first scores (2026-11-09) were made with 50 bag and 20 control draws per
+target. The design now holds 300 and 500; results/qc/gpt2_m50_20.md shows
+why. The old work folder belongs to the first design, and a run that finds
+it stops with a message saying so, so delete it first:
+
+```
+git pull
+rm -rf derived/scores/gpt2/work
+python -m n400parts.score --config configs/laptop.toml --dry-run
+python -m n400parts.score --config configs/laptop.toml
+python -m n400parts.score --config configs/laptop.toml --check devarda
+python scripts/run_qc.py gpt2
+```
+
+The first run processed 68,513 sequences in 5 minutes 3 seconds on the
+author's laptop. At that rate the 907,177 sequences of the extended design
+take a little over an hour; this is an estimate, and the run can be
+interrupted and resumed as before. `run_qc.py` needs no torch and writes
+results/qc/gpt2_m300_500.json and .md: the Monte Carlo noise of the
+decomposition with the new scores.
 
 To add the optional secondary models, remove the leading `# ` from their
 lines in configs/laptop.toml, or name them on the command line:
@@ -149,6 +172,7 @@ scoring.
 
 - derived/scores/<model>/draws.tsv.gz and manifest.json for every scored
   model;
+- results/qc/<model>_m300_500.json and .md;
 - results/checks/devarda_gpt2*.tsv and *.json, and
   results/checks/wordsprobability_*.json if produced
   (results/checks/by_item_gpt2_slope.json needs no scores and is already

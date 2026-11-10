@@ -5,13 +5,13 @@ k = word_pos - 1 context words, two kinds of draws are made once, in this
 repository, and committed under derived/design/:
 
 bag draws (bag_draws.tsv: item, draw, perm, is_identity)
-    M_BAG = 50 orders of the context positions 1..k, drawn uniformly with
+    M_BAG = 300 orders of the context positions 1..k, drawn uniformly with
     replacement from all k! orders, the original order included. The same
     estimator is used for every k; nothing is enumerated exactly. perm lists
     the positions space-separated, so "3 1 2" puts the third context word
     first. is_identity is 1 when perm is the original order.
 control draws (ctrl_draws.tsv: item, draw, refs)
-    M_CTRL = 20 contexts of k word tokens, sampled without replacement from
+    M_CTRL = 500 contexts of k word tokens, sampled without replacement from
     the tokens of the other 204 sentences and listed in random order. refs
     lists them as sent_nr:word_pos, space-separated. The words themselves are
     looked up in the fetched data at scoring time, normalised as described in
@@ -23,14 +23,27 @@ control draws, so each item's draws can be regenerated on their own.
 
 The committed files are the ground truth: the scoring step reads them and
 checks their SHA-256 against derived/design/manifest.json, and never
-regenerates them. Both files hold integers only.
+regenerates them. Both tables hold integers only. They are stored
+gzip-compressed (bag_draws.tsv.gz, ctrl_draws.tsv.gz); the SHA-256 values in
+the manifest are those of the uncompressed tables.
+
+The first design (2026-11-09) had 50 bag draws and 20 control draws per
+target. Quality control of the first scores showed that this left too much
+Monte Carlo noise in the decomposition (results/qc/), so the tables were
+extended. Every item draws from its own generator, one draw after the other,
+so the extended tables begin with the first design: cut to draw < 50 and
+draw < 20 they are identical to it, byte for byte. FIRST_DESIGN and the
+manifest's "extends" entry record this and the tests check it. Scores made
+with the first design therefore remain valid for those first draws.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import gzip
 import hashlib
+import io
 import json
 import sys
 from collections.abc import Iterable, Sequence
@@ -42,12 +55,22 @@ import pandas as pd
 from .fetch import load_sources, repo_root, sha256_file
 
 SEED = 20261105
-M_BAG = 50
-M_CTRL = 20
+M_BAG = 300
+M_CTRL = 500
 CONDITION_CODES = {"bag": 1, "ctrl": 2}
-BAG_FILE = "bag_draws.tsv"
+BAG_FILE = "bag_draws.tsv"    # the tables' names: keys of the manifest; stored with STORED_SUFFIX appended
 CTRL_FILE = "ctrl_draws.tsv"
+STORED_SUFFIX = ".gz"
 MANIFEST_FILE = "manifest.json"
+# The first design: draws per target and the SHA-256 of its two tables.
+FIRST_DESIGN = {
+    "m_bag": 50,
+    "m_ctrl": 20,
+    "files": {
+        BAG_FILE: "0bd9be1356c0af56a42e0595541cc472b969c14d50c821bb1e9113c2a6ca950f",
+        CTRL_FILE: "a98ef9a9f855c3e4580499a643c7fe213be9c0a7def0be706b8639d761878409",
+    },
+}
 
 
 class DesignError(RuntimeError):
@@ -166,20 +189,72 @@ def distinct(draws: pd.DataFrame, column: str) -> pd.DataFrame:
 # Files
 # ---------------------------------------------------------------------------
 
-def write_table(path: Path, table: pd.DataFrame) -> None:
-    table.to_csv(path, sep="\t", index=False, lineterminator="\n")
+def table_bytes(table: pd.DataFrame) -> bytes:
+    """The table as tab-separated text; the SHA-256 values in the manifest are taken over these bytes."""
+    return table.to_csv(sep="\t", index=False, lineterminator="\n").encode("utf-8")
+
+
+def stored_path(folder: Path, name: str) -> Path:
+    """Where a table is stored: its name with .gz appended."""
+    return Path(folder) / (name + STORED_SUFFIX)
+
+
+def write_table(path: Path, table: pd.DataFrame) -> str:
+    """Write the table gzip-compressed, without a timestamp so the file is reproducible; return the content SHA-256."""
+    content = table_bytes(table)
+    with open(path, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as fh:
+        fh.write(content)
+    return hashlib.sha256(content).hexdigest()
+
+
+def read_bytes(path: Path) -> bytes:
+    """The uncompressed content of a stored table."""
+    try:
+        with gzip.open(path, "rb") as fh:
+            return fh.read()
+    except (OSError, EOFError) as err:
+        raise DesignError(f"{path} cannot be read ({err}); restore it from git") from err
+
+
+def parse_table(content: bytes) -> pd.DataFrame:
+    table = pd.read_csv(io.BytesIO(content), sep="\t", keep_default_na=False, dtype=str)
+    return table.astype({"item": int, "draw": int} | ({"is_identity": int} if "is_identity" in table.columns else {}))
 
 
 def read_table(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path, sep="\t", keep_default_na=False, dtype=str).astype(
-        {"item": int, "draw": int} | ({"is_identity": int} if path.name == BAG_FILE else {}))
+    return parse_table(read_bytes(path))
+
+
+def cut(bag: pd.DataFrame, ctrl: pd.DataFrame, m_bag: int | None = None,
+        m_ctrl: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Both tables restricted to their first draws (draw < m); None keeps a table whole."""
+    if m_bag is not None:
+        bag = bag[bag["draw"] < int(m_bag)].reset_index(drop=True)
+    if m_ctrl is not None:
+        ctrl = ctrl[ctrl["draw"] < int(m_ctrl)].reset_index(drop=True)
+    return bag, ctrl
+
+
+def content_hashes(bag: pd.DataFrame, ctrl: pd.DataFrame) -> dict[str, str]:
+    """SHA-256 of each table's tab-separated text, keyed like the manifest."""
+    return {BAG_FILE: hashlib.sha256(table_bytes(bag)).hexdigest(),
+            CTRL_FILE: hashlib.sha256(table_bytes(ctrl)).hexdigest()}
+
+
+def extends_first_design(bag: pd.DataFrame, ctrl: pd.DataFrame) -> bool:
+    """Whether the tables, cut to the first design's draws, are the first design byte for byte."""
+    if not len(bag) or not len(ctrl):
+        return False
+    if (bag.groupby("item").size().min() < FIRST_DESIGN["m_bag"]
+            or ctrl.groupby("item").size().min() < FIRST_DESIGN["m_ctrl"]):
+        return False
+    return content_hashes(*cut(bag, ctrl, FIRST_DESIGN["m_bag"], FIRST_DESIGN["m_ctrl"])) == FIRST_DESIGN["files"]
 
 
 def write_design(out: Path, bag: pd.DataFrame, ctrl: pd.DataFrame, extra: dict | None = None) -> dict:
     """Write both tables and a manifest with their SHA-256; return the manifest."""
     out.mkdir(parents=True, exist_ok=True)
-    write_table(out / BAG_FILE, bag)
-    write_table(out / CTRL_FILE, ctrl)
+    hashes = {name: write_table(stored_path(out, name), table) for name, table in ((BAG_FILE, bag), (CTRL_FILE, ctrl))}
     manifest = {
         "seed": SEED,
         "conditions": CONDITION_CODES,
@@ -188,11 +263,19 @@ def write_design(out: Path, bag: pd.DataFrame, ctrl: pd.DataFrame, extra: dict |
         "n_items": int(bag["item"].nunique()),
         "n_distinct_bag_sequences": int(len(distinct(bag, "perm"))),
         "n_distinct_ctrl_sequences": int(len(distinct(ctrl, "refs"))),
-        "files": {name: {"sha256": sha256_file(out / name), "rows": int(len(table))}
+        "files": {name: {"sha256": hashes[name], "rows": int(len(table)), "stored_as": stored_path(out, name).name}
                   for name, table in ((BAG_FILE, bag), (CTRL_FILE, ctrl))},
         "numpy": np.__version__,
         "written": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
     }
+    first = (FIRST_DESIGN["m_bag"], FIRST_DESIGN["m_ctrl"])
+    if (manifest["m_bag"], manifest["m_ctrl"]) != first and extends_first_design(bag, ctrl):
+        manifest["extends"] = {
+            "m_bag": FIRST_DESIGN["m_bag"],
+            "m_ctrl": FIRST_DESIGN["m_ctrl"],
+            "files": dict(FIRST_DESIGN["files"]),
+            "note": "cut to these first draws, the tables are identical to the first design (2026-11-09)",
+        }
     manifest.update(extra or {})
     with open(out / MANIFEST_FILE, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
@@ -209,31 +292,61 @@ def read_manifest(folder: Path | None = None) -> dict:
         return json.load(fh)
 
 
-def verify_design(folder: Path | None = None) -> dict:
-    """Check both files against the manifest's SHA-256; return the manifest."""
-    folder = design_dir() if folder is None else folder
-    manifest = read_manifest(folder)
+def _verified_contents(folder: Path, manifest: dict) -> dict[str, bytes]:
+    contents = {}
     for name in (BAG_FILE, CTRL_FILE):
-        path = folder / name
+        path = stored_path(folder, name)
         if not path.is_file():
             raise DesignError(f"{path} not found")
+        content = read_bytes(path)
         expected = manifest["files"][name]["sha256"]
-        found = sha256_file(path)
+        found = hashlib.sha256(content).hexdigest()
         if found != expected:
             raise DesignError(f"{path} does not match {MANIFEST_FILE}: expected SHA-256 {expected}, found {found}. "
                               "The committed design files are the ground truth; restore them from git.")
+        contents[name] = content
+    return contents
+
+
+def verify_design(folder: Path | None = None) -> dict:
+    """Check both tables against the manifest's SHA-256; return the manifest."""
+    folder = design_dir() if folder is None else folder
+    manifest = read_manifest(folder)
+    _verified_contents(folder, manifest)
     return manifest
 
 
-def read_design(folder: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    """The bag and control tables and the manifest, after verifying the hashes."""
+def read_design(folder: Path | None = None, m_bag: int | None = None,
+                m_ctrl: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """The bag and control tables and the manifest, after verifying the hashes.
+
+    m_bag and m_ctrl cut the tables to their first draws, for scores that
+    were made with fewer draws per target than the design now holds.
+    """
     folder = design_dir() if folder is None else folder
-    manifest = verify_design(folder)
-    return read_table(folder / BAG_FILE), read_table(folder / CTRL_FILE), manifest
+    manifest = read_manifest(folder)
+    contents = _verified_contents(folder, manifest)
+    bag, ctrl = cut(parse_table(contents[BAG_FILE]), parse_table(contents[CTRL_FILE]), m_bag, m_ctrl)
+    return bag, ctrl, manifest
 
 
 def design_hashes(manifest: dict) -> dict[str, str]:
     return {name: entry["sha256"] for name, entry in manifest["files"].items()}
+
+
+def depth_of(manifest: dict, hashes: dict[str, str]) -> tuple[int, int] | None:
+    """The draws per target (bag, control) covered by scores that were made with the design `hashes`.
+
+    That is the whole design when the hashes are its own, the first design
+    when they are those of the design it extends, and None when they belong
+    to neither.
+    """
+    if hashes == design_hashes(manifest):
+        return int(manifest["m_bag"]), int(manifest["m_ctrl"])
+    earlier = manifest.get("extends")
+    if earlier and hashes == earlier["files"]:
+        return int(earlier["m_bag"]), int(earlier["m_ctrl"])
+    return None
 
 
 def source_summary() -> dict[str, str]:
@@ -303,13 +416,23 @@ def main(argv: list[str] | None = None) -> int:
         if args.verify:
             bag, ctrl, manifest = read_design(out)
             check_design(bag, ctrl, table, tokens)
-            print(f"{out}: {len(bag)} bag rows and {len(ctrl)} control rows for {len(table)} targets; hashes match")
+            note = ""
+            if "extends" in manifest:
+                if not extends_first_design(bag, ctrl):
+                    raise DesignError(f"{out}: the tables do not begin with the first design named in {MANIFEST_FILE}")
+                note = (f"; the first {FIRST_DESIGN['m_bag']} bag and {FIRST_DESIGN['m_ctrl']} control draws "
+                        "are the first design")
+            print(f"{out}: {len(bag)} bag rows and {len(ctrl)} control rows for {len(table)} targets; "
+                  f"hashes match{note}")
             return 0
         if (out / MANIFEST_FILE).exists() and not args.force:
             print(f"error: {out / MANIFEST_FILE} exists; the design files are generated once. "
                   "Use --verify to check them or --force to overwrite.", file=sys.stderr)
             return 1
         bag, ctrl = build(tokens, analysable["item"])
+        if not extends_first_design(bag, ctrl):
+            raise DesignError("the generated tables do not begin with the first design; numpy may have changed "
+                              "its random streams. Nothing was written.")
         manifest = write_design(out, bag, ctrl, {"source": source_summary()})
         print(f"wrote {len(bag)} bag rows ({manifest['n_distinct_bag_sequences']} distinct sequences) and "
               f"{len(ctrl)} control rows for {manifest['n_items']} targets to {out}")

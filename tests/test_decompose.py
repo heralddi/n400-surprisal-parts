@@ -28,8 +28,8 @@ def toy_corpus():
     analysable = tokens.loc[(tokens["word_pos"] > 1) & (tokens["word_pos"] < last), "item"]
     types = data.type_table(tokens, analysable)
     corpus = score.corpus_from_tokens(tokens, analysable, keep_case_ids=set(), type_id_of=data.type_id_map(types))
-    bag = design.make_bag_draws(corpus.targets)
-    ctrl = design.make_ctrl_draws(corpus.targets, tokens)
+    bag = design.make_bag_draws(corpus.targets, m=50)
+    ctrl = design.make_ctrl_draws(corpus.targets, tokens, m=20)
     return tokens, corpus, bag, ctrl
 
 
@@ -75,8 +75,8 @@ def test_draws_table_layout(toy_corpus):
     for cond in ("full", "full_nobos", "norm"):
         assert draws[draws["cond"] == cond].groupby("item").size().eq(1).all()
     bag_rows = draws[draws["cond"] == "bag"]
-    assert bag_rows.groupby("item")["mult"].sum().eq(design.M_BAG).all()
-    assert draws[draws["cond"] == "ctrl"].groupby("item")["mult"].sum().eq(design.M_CTRL).all()
+    assert bag_rows.groupby("item")["mult"].sum().eq(50).all()
+    assert draws[draws["cond"] == "ctrl"].groupby("item")["mult"].sum().eq(20).all()
     # the identity order is taken from the norm pass, with the multiplicity of the identity draws
     ident = bag_rows[bag_rows["is_identity"] == 1].set_index("item")
     norm = draws[draws["cond"] == "norm"].set_index("item")

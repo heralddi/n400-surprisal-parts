@@ -33,8 +33,8 @@ def setting(tmp_path_factory):
     analysable = tokens.loc[(tokens["word_pos"] > 1) & (tokens["word_pos"] < last), "item"]
     types = data.type_table(tokens, analysable)
     corpus = score.corpus_from_tokens(tokens, analysable, keep_case_ids=set(), type_id_of=data.type_id_map(types))
-    bag = design.make_bag_draws(corpus.targets)
-    ctrl = design.make_ctrl_draws(corpus.targets, tokens)
+    bag = design.make_bag_draws(corpus.targets, m=50)
+    ctrl = design.make_ctrl_draws(corpus.targets, tokens, m=20)
     design_dir = tmp_path_factory.mktemp("design")
     manifest = design.write_design(design_dir, bag, ctrl, {"source": {"note": "invented"}})
     config = score.Config(models=[MODEL], batch_size=8, out_dir=design_dir.parent / "unused", design_dir=design_dir,
@@ -79,6 +79,7 @@ def test_first_run_writes_the_stamp_and_a_manifest_with_provenance(setting, tmp_
     # the table equals the in-memory scoring (up to the ten significant digits of the shard files)
     draws, back = read(setting, out)
     expected = score.score_corpus(lm, corpus, bag, ctrl, batch_size=8, items_per_shard=7)
+    assert back.pop("design_depth") == {"m_bag": 50, "m_ctrl": 20}  # added by read_scores
     assert back == written
     assert draws[["item", "cond", "draw", "mult", "is_identity", "n_tok"]].equals(
         expected[["item", "cond", "draw", "mult", "is_identity", "n_tok"]])
@@ -136,6 +137,7 @@ def test_read_scores_checks_the_provenance(setting, tmp_path):
     out = tmp_path / "scores"
     folder, _, written = run(setting, out)
     draws, back = read(setting, out)
+    assert back.pop("design_depth") == {"m_bag": 50, "m_ctrl": 20}
     assert back == written and len(draws) == written["output"]["rows"]
     with pytest.raises(ValueError, match="case decisions"):
         read(setting, out, keep_case_ids=(7,))

@@ -180,6 +180,7 @@ def test_cli_smoke_run_writes_draws_and_manifest(smoke_run):
     assert stamp["tokenizer_sha256"] == manifest["tokenizer_sha256"] and stamp["items"] == manifest["items"]
     # the checked loader accepts the table
     loaded, back = score.read_scores(folder.name, folder.parent)
+    assert back.pop("design_depth") == {"m_bag": design.M_BAG, "m_ctrl": design.M_CTRL}
     assert back == manifest and len(loaded) == len(draws)
 
 
