@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow test-parse reproduce score review-lists annotate decomp-a
+.PHONY: fetch test test-slow test-parse reproduce score review-lists annotate decomp-a qc
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -49,3 +49,8 @@ annotate:
 decomp-a:
 	$(PYTHON) scripts/fit_surprisal_features.py devarda
 	$(PYTHON) scripts/fit_surprisal_features.py gpt2
+
+# Monte Carlo noise and sanity checks of the context decomposition
+# (no EEG data involved).
+qc:
+	$(PYTHON) scripts/run_qc.py gpt2
