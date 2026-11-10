@@ -1,0 +1,124 @@
+{
+  "source": "gpt2",
+  "n_analysable_targets": 1487,
+  "response": "corrected S_full of the full pass, in bits",
+  "corrected": true,
+  "model": "gpt2",
+  "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+  "scores_sha256": "eb459d644e2f146051b7d08b45202f3f2cecbf41f8d3d336bf27a8d69f09e33e",
+  "n_targets": 1487,
+  "n_predictors": 8,
+  "df_residual": 1478,
+  "mean_bits": 6.361998088486015,
+  "sd_bits": 4.590989255473726,
+  "r2": 0.5573403319872765,
+  "r2_adjusted": 0.5549443391969506,
+  "residual_sd_bits": 3.0627633463785187,
+  "r2_increment_last": {
+    "surface": 0.2976111777716761,
+    "syntactic": 0.007172701056254782,
+    "semantic": 0.011576300772795589
+  },
+  "blocks": {
+    "surface": [
+      "log_freq",
+      "nr_char",
+      "word_pos"
+    ],
+    "syntactic": [
+      "n_dependents",
+      "head_distance",
+      "depth",
+      "closure"
+    ],
+    "semantic": [
+      "semantic_distance"
+    ]
+  },
+  "interval_level": 0.95,
+  "set_to_mean": {
+    "semantic_distance": {
+      "n_targets": 1,
+      "items": [
+        4302
+      ]
+    }
+  },
+  "component_sd_bits": {
+    "S_full": 4.590989255473726,
+    "S_surface": 3.16836756567738,
+    "S_syntax": 0.43124227945942495,
+    "S_semantic": 0.5304033781940868,
+    "S_resid": 3.0545079045540926,
+    "S_full_minus_syntax": 4.532548624450934,
+    "S_full_minus_struct": 4.400973934280894
+  },
+  "component_correlations": {
+    "S_full": {
+      "S_full": 1.0,
+      "S_surface": 0.729888,
+      "S_syntax": 0.181621,
+      "S_semantic": 0.31649,
+      "S_resid": 0.665327,
+      "S_full_minus_syntax": 0.995614,
+      "S_full_minus_struct": 0.987236
+    },
+    "S_surface": {
+      "S_full": 0.729888,
+      "S_surface": 1.0,
+      "S_syntax": 0.096101,
+      "S_semantic": 0.266019,
+      "S_resid": 0.0,
+      "S_full_minus_syntax": 0.730155,
+      "S_full_minus_struct": 0.719924
+    },
+    "S_syntax": {
+      "S_full": 0.181621,
+      "S_surface": 0.096101,
+      "S_syntax": 1.0,
+      "S_semantic": 0.184938,
+      "S_resid": 0.0,
+      "S_full_minus_syntax": 0.088819,
+      "S_full_minus_struct": 0.069186
+    },
+    "S_semantic": {
+      "S_full": 0.31649,
+      "S_surface": 0.266019,
+      "S_syntax": 0.184938,
+      "S_semantic": 1.0,
+      "S_resid": 0.0,
+      "S_full_minus_syntax": 0.302975,
+      "S_full_minus_struct": 0.191514
+    },
+    "S_resid": {
+      "S_full": 0.665327,
+      "S_surface": 0.0,
+      "S_syntax": 0.0,
+      "S_semantic": 0.0,
+      "S_resid": 1.0,
+      "S_full_minus_syntax": 0.673905,
+      "S_full_minus_struct": 0.694053
+    },
+    "S_full_minus_syntax": {
+      "S_full": 0.995614,
+      "S_surface": 0.730155,
+      "S_syntax": 0.088819,
+      "S_semantic": 0.302975,
+      "S_resid": 0.673905,
+      "S_full_minus_syntax": 1.0,
+      "S_full_minus_struct": 0.993382
+    },
+    "S_full_minus_struct": {
+      "S_full": 0.987236,
+      "S_surface": 0.719924,
+      "S_syntax": 0.069186,
+      "S_semantic": 0.191514,
+      "S_resid": 0.694053,
+      "S_full_minus_syntax": 0.993382,
+      "S_full_minus_struct": 1.0
+    }
+  },
+  "identity_max_abs_gap_bits": 7.105427357601002e-15,
+  "annotation_sha256": "24e20475ee301c4b0f6bb7f298c5ad1c52a005bee9c5a2998b3e78e72b6c85f4",
+  "data_EEG_sha256": "abb214dbdf7046d29298781ae8402716a3284c442309a9da830dc59aaa0e47e1"
+}

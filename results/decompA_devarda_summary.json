@@ -1,0 +1,121 @@
+{
+  "source": "devarda",
+  "n_analysable_targets": 1487,
+  "response": "released s_GPT2 of de Varda et al. (2024), nats divided by ln 2",
+  "n_without_text_match": 5,
+  "n_multi_token": 6,
+  "all_measures_sha256": "db3ccd106220e1e3d7d64871b5f7c05a9d159ef4cb639f985b792d559686f7f6",
+  "n_targets": 1476,
+  "n_predictors": 8,
+  "df_residual": 1467,
+  "mean_bits": 6.374962092796834,
+  "sd_bits": 4.369006296052343,
+  "r2": 0.5692987395057261,
+  "r2_adjusted": 0.566949993708893,
+  "residual_sd_bits": 2.8750916620793068,
+  "r2_increment_last": {
+    "surface": 0.31665032097804524,
+    "syntactic": 0.013418456082045949,
+    "semantic": 0.0076256962012163365
+  },
+  "blocks": {
+    "surface": [
+      "log_freq",
+      "nr_char",
+      "word_pos"
+    ],
+    "syntactic": [
+      "n_dependents",
+      "head_distance",
+      "depth",
+      "closure"
+    ],
+    "semantic": [
+      "semantic_distance"
+    ]
+  },
+  "interval_level": 0.95,
+  "set_to_mean": {
+    "semantic_distance": {
+      "n_targets": 0,
+      "items": []
+    }
+  },
+  "component_sd_bits": {
+    "S_full": 4.369006296052343,
+    "S_surface": 3.1181733288308964,
+    "S_syntax": 0.5487392552266781,
+    "S_semantic": 0.4089919033688132,
+    "S_resid": 2.867284202555408,
+    "S_full_minus_syntax": 4.334211802902646,
+    "S_full_minus_struct": 4.236074079481632
+  },
+  "component_correlations": {
+    "S_full": {
+      "S_full": 1.0,
+      "S_surface": 0.73616,
+      "S_syntax": 0.125955,
+      "S_semantic": 0.299951,
+      "S_resid": 0.656278,
+      "S_full_minus_syntax": 0.992081,
+      "S_full_minus_struct": 0.986105
+    },
+    "S_surface": {
+      "S_full": 0.73616,
+      "S_surface": 1.0,
+      "S_syntax": -0.01809,
+      "S_semantic": 0.264169,
+      "S_resid": 0.0,
+      "S_full_minus_syntax": 0.744361,
+      "S_full_minus_struct": 0.7361
+    },
+    "S_syntax": {
+      "S_full": 0.125955,
+      "S_surface": -0.01809,
+      "S_syntax": 1.0,
+      "S_semantic": 0.141728,
+      "S_resid": 0.0,
+      "S_full_minus_syntax": 0.000359,
+      "S_full_minus_struct": -0.013316
+    },
+    "S_semantic": {
+      "S_full": 0.299951,
+      "S_surface": 0.264169,
+      "S_syntax": 0.141728,
+      "S_semantic": 1.0,
+      "S_resid": 0.0,
+      "S_full_minus_syntax": 0.284416,
+      "S_full_minus_struct": 0.194455
+    },
+    "S_resid": {
+      "S_full": 0.656278,
+      "S_surface": 0.0,
+      "S_syntax": 0.0,
+      "S_semantic": 0.0,
+      "S_resid": 1.0,
+      "S_full_minus_syntax": 0.661547,
+      "S_full_minus_struct": 0.676873
+    },
+    "S_full_minus_syntax": {
+      "S_full": 0.992081,
+      "S_surface": 0.744361,
+      "S_syntax": 0.000359,
+      "S_semantic": 0.284416,
+      "S_resid": 0.661547,
+      "S_full_minus_syntax": 1.0,
+      "S_full_minus_struct": 0.995707
+    },
+    "S_full_minus_struct": {
+      "S_full": 0.986105,
+      "S_surface": 0.7361,
+      "S_syntax": -0.013316,
+      "S_semantic": 0.194455,
+      "S_resid": 0.676873,
+      "S_full_minus_syntax": 0.995707,
+      "S_full_minus_struct": 1.0
+    }
+  },
+  "identity_max_abs_gap_bits": 3.552713678800501e-15,
+  "annotation_sha256": "24e20475ee301c4b0f6bb7f298c5ad1c52a005bee9c5a2998b3e78e72b6c85f4",
+  "data_EEG_sha256": "abb214dbdf7046d29298781ae8402716a3284c442309a9da830dc59aaa0e47e1"
+}

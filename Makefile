@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow test-parse reproduce score review-lists annotate
+.PHONY: fetch test test-slow test-parse reproduce score review-lists annotate decomp-a
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -42,3 +42,10 @@ review-lists:
 annotate:
 	@echo "annotate runs in the parse environment (docs/parsing.md), not in the analysis or scoring one"
 	$(PYTHON) -m n400parts.annotate
+
+# Regress surprisal on surface, syntactic and semantic predictors and split it
+# into components, for the released GPT-2 values and for the project's own
+# scores (no EEG data involved).
+decomp-a:
+	$(PYTHON) scripts/fit_surprisal_features.py devarda
+	$(PYTHON) scripts/fit_surprisal_features.py gpt2
