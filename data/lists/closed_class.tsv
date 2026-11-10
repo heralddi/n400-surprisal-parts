@@ -3,6 +3,7 @@
 # label: closed = determiners, pronouns (possessives included), prepositions and particles, conjunctions and
 #   subordinators, auxiliaries and modals, negation and infinitival to; open = everything else. A type with several
 #   uses carries the label of its majority use in these sentences; the note says where that mattered.
+#   Numerals are labelled open.
 # Status: reviewed; written back from data/review/closed_class_review.tsv on 2026-11-09 by
 #   make_review_lists.py --apply. To revise a decision, run `make review-lists`, edit the review file and
 #   apply it again.
@@ -166,7 +167,7 @@ type_id	label	note
 218	open	
 219	open	
 220	open	
-221	open	numeral in a clock-time expression; decide a uniform rule for numerals
+221	open	numeral in a clock-time expression; numerals are labelled open
 222	open	
 223	open	proper name
 224	open	proper name
@@ -312,7 +313,7 @@ type_id	label	note
 423	open	
 424	closed	
 425	open	adverb
-426	open	numeral; numerals are not in the listed categories, decide a uniform rule
+426	open	numeral; numerals are labelled open
 427	closed	
 428	open	focus adverb
 429	open	
@@ -450,11 +451,11 @@ type_id	label	note
 601	open	
 602	open	
 603	open	
-604	open	numeral in a clock-time expression; decide a uniform rule for numerals
+604	open	numeral in a clock-time expression; numerals are labelled open
 605	closed	
 607	open	
 608	open	
-609	open	numeral; numerals are not in the listed categories, decide a uniform rule
+609	open	numeral; numerals are labelled open
 610	closed	
 611	open	
 612	open	
@@ -478,7 +479,7 @@ type_id	label	note
 638	open	
 639	open	
 641	open	
-642	open	numeral; numerals are not in the listed categories, decide a uniform rule
+642	open	numeral; numerals are labelled open
 643	closed	
 644	closed	
 645	closed	

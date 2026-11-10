@@ -361,4 +361,78 @@ references are in data/README.md and will be in the README.
 
 ## Amendments
 
-None yet. Each amendment is dated and says what changed and why.
+Each amendment is dated and says what changed and why. All of the following
+were written before any model of the N400 with the new predictors was fitted.
+
+### 2026-11-10 (1): review of the word-type decisions
+
+The proposed closed-class labels and sentence-initial case decisions were
+reviewed against the sentences on 2026-11-09. Six labels changed from closed
+to open: five numerals, which are now open as a rule, and one quantifier. No
+case decision changed. The first GPT-2 scores were made after the review;
+their manifest records the case decisions they used, and the labels do not
+affect scoring. The notes of the five numerals in data/lists/closed_class.tsv
+were reworded afterwards to state the rule.
+
+### 2026-11-10 (2): more draws per target
+
+Quality control of the first GPT-2 scores (results/qc/gpt2_m50_20.md; no EEG
+data involved) gave split-half reliabilities of 0.853 for I_bag and 0.944 for
+I_order, below the 0.98 that section 5 requires. Section 5 says to rescore
+with doubled M. The error variances estimated from the split halves predict
+that doubling would reach only about 0.92 and 0.97, so the rule as written
+cannot meet its own criterion. Most of the noise comes from the control
+condition: 20 random contexts estimate S_ctrl poorly, and the log of so noisy
+a mean is also biased upward, by about 0.11 bits at the median target.
+
+The design is therefore extended to M_bag = 300 and M_ctrl = 500, for which
+the same calculation predicts 0.988 and 0.990. The extended tables begin with
+the first design (cut to 50 and 20 draws they have its SHA-256 values), so
+the first scores remain valid for those draws. With the extension a model
+processes 907,177 sequences (python -m n400parts.score --dry-run). The values
+M_bag = 50 and M_ctrl = 20 of section 3 and the counts that follow from them
+are replaced accordingly; every other definition stands.
+
+After the extended design is scored, the quality control is run again and
+reported whatever it shows. There is no further round: if a reliability is
+still below 0.98, the analyses go ahead as planned, the shortfall is stated
+next to the results, and the coefficients of decomposition B are additionally
+reported corrected for attenuation (each divided by the reliability of its
+predictor) as a sensitivity analysis.
+
+### 2026-11-10 (3): the component model of decomposition A
+
+Section 6 lists S_surface among the predictors of model A4. S_surface is an
+exact linear combination of log frequency, length and position, which are
+already controls of the N400 model, so its coefficient is not identified. A4
+is fitted with S_syntax, S_semantic and S_resid, each with a by-participant
+slope; the surface part of surprisal is carried by the controls. The
+estimands and the decision table of section 6 do not involve S_surface and
+are unchanged. In the surprisal regression the surface block is exactly the
+three corpus columns that serve as controls (log_freq, nr_char, word_pos).
+
+### 2026-11-10 (4): the interval for the change in chi-squared
+
+Section 6 describes the interval for the change in chi-squared from A1 to A2
+and A3 as a parametric bootstrap with trials resampled within participant,
+which is not a coherent procedure. It is a nonparametric bootstrap over
+sentences: the 205 sentences are resampled with replacement, all trials of a
+resampled sentence are kept together, the models are refitted, with 200
+replicates and a percentile interval.
+
+### 2026-11-10 (5): first results that involve no EEG data
+
+For the record: these were computed before the N400 analyses and do not
+change them. The regression of GPT-2 small surprisal on the predictors of
+decomposition A explains 55.7% of its variance over the 1,487 targets (56.9%
+for the released GPT-2 values over 1,476 targets); entered last, the
+syntactic block adds 0.7 (1.3) and the semantic block 1.2 (0.8) percentage
+points (results/decompA_gpt2_summary.json,
+results/decompA_devarda_summary.json). S_syntax and S_semantic therefore vary
+little, with standard deviations of 0.43 and 0.53 bits against 3.05 for
+S_resid, which limits how precisely their coefficients can be estimated; the
+design analysis quantifies this. In the first-round scores mean I_bag is 2.13
+bits and mean I_order 1.71 bits, both intervals exclude zero, I_order is
+larger for closed-class than for open-class targets (1.85 against 1.53 bits,
+permutation p < 0.001), and the two parts are nearly uncorrelated
+(results/qc/gpt2_m50_20.json).
