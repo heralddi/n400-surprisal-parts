@@ -58,6 +58,7 @@ make score       # laptop only: language-model scoring of the design sequences (
 make annotate    # parse environment only: spaCy and Benepar features of the sentences (see docs/parsing.md)
 make decomp-a    # surprisal regressed on surface, syntactic and semantic predictors (no EEG data)
 make qc          # Monte Carlo noise and sanity checks of the context decomposition (no EEG data)
+make bridge      # the syntactic predictors against the order and the bag part (no EEG data)
 ```
 
 `make reproduce` writes the comparison with the published fits to

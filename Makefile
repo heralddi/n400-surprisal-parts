@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow test-parse reproduce score review-lists annotate decomp-a qc
+.PHONY: fetch test test-slow test-parse reproduce score after-scoring review-lists annotate decomp-a qc bridge
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -30,6 +30,15 @@ reproduce:
 score:
 	$(PYTHON) -m n400parts.score --config configs/laptop.toml
 
+# After a model was scored (again): every report that is computed from the
+# scores and records their SHA-256 (no torch, no EEG data). Commit them with
+# the scores; tests/test_results.py fails for a report left behind.
+after-scoring:
+	$(PYTHON) -m n400parts.score --config configs/laptop.toml --check devarda
+	$(PYTHON) scripts/run_qc.py gpt2
+	$(PYTHON) scripts/fit_surprisal_features.py gpt2
+	$(PYTHON) scripts/fit_bridge.py gpt2
+
 # Local review files (data/review/, not committed) showing the words behind
 # the type ids of data/lists/*.tsv.
 review-lists:
@@ -54,3 +63,8 @@ decomp-a:
 # (no EEG data involved).
 qc:
 	$(PYTHON) scripts/run_qc.py gpt2
+
+# The syntactic predictors against the order part and the bag part of the
+# context decomposition (question 4; no EEG data; needs the extended design).
+bridge:
+	$(PYTHON) scripts/fit_bridge.py gpt2

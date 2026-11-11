@@ -1,0 +1,104 @@
+{
+  "source": "gpt2",
+  "corrected": true,
+  "model": "gpt2",
+  "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+  "scores_sha256": "e9c3ea432ac8966b9c548bf50e6612c1fa9fc4c2fc835ca23d5d6590a3b7ab00",
+  "min_bag_draws": 300,
+  "min_ctrl_draws": 500,
+  "regressions": {
+    "I_order": {
+      "n_targets": 1487,
+      "n_predictors": 8,
+      "df_residual": 1478,
+      "mean_bits": 1.648822490674793,
+      "sd_bits": 1.7662157590822578,
+      "r2": 0.2993747254188599,
+      "r2_adjusted": 0.29558243705847487,
+      "residual_sd_bits": 1.482377597958444,
+      "r2_increment_last": {
+        "surface": 0.12681401882558974,
+        "syntactic": 0.013757823655433987,
+        "semantic": 5.603672799114889e-07
+      },
+      "blocks": {
+        "surface": [
+          "log_freq",
+          "nr_char",
+          "word_pos"
+        ],
+        "syntactic": [
+          "n_dependents",
+          "head_distance",
+          "depth",
+          "closure"
+        ],
+        "semantic": [
+          "semantic_distance"
+        ]
+      },
+      "interval_level": 0.95,
+      "set_to_mean": {
+        "semantic_distance": {
+          "n_targets": 1,
+          "items": [
+            4302
+          ]
+        }
+      }
+    },
+    "I_bag": {
+      "n_targets": 1487,
+      "n_predictors": 8,
+      "df_residual": 1478,
+      "mean_bits": 1.8044091766040444,
+      "sd_bits": 2.1951633105482573,
+      "r2": 0.09134567206783584,
+      "r2_adjusted": 0.0864273807123167,
+      "residual_sd_bits": 2.0981588867499577,
+      "r2_increment_last": {
+        "surface": 0.0340019231029427,
+        "syntactic": 0.016363874501191034,
+        "semantic": 0.04817645534375059
+      },
+      "blocks": {
+        "surface": [
+          "log_freq",
+          "nr_char",
+          "word_pos"
+        ],
+        "syntactic": [
+          "n_dependents",
+          "head_distance",
+          "depth",
+          "closure"
+        ],
+        "semantic": [
+          "semantic_distance"
+        ]
+      },
+      "interval_level": 0.95,
+      "set_to_mean": {
+        "semantic_distance": {
+          "n_targets": 1,
+          "items": [
+            4302
+          ]
+        }
+      }
+    }
+  },
+  "block": "syntactic",
+  "increment_difference": {
+    "definition": "last-entry R-squared increment of the syntactic block for I_order minus the one for I_bag",
+    "estimate": -0.0026060508457570464,
+    "ci_low": -0.021041845202357776,
+    "ci_high": 0.013629952305342653,
+    "level": 0.95,
+    "method": "percentile interval, bootstrap over sentences",
+    "n_boot": 2000,
+    "seed": 20261110
+  },
+  "annotation_sha256": "24e20475ee301c4b0f6bb7f298c5ad1c52a005bee9c5a2998b3e78e72b6c85f4",
+  "data_EEG_sha256": "abb214dbdf7046d29298781ae8402716a3284c442309a9da830dc59aaa0e47e1"
+}

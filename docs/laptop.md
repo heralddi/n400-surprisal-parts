@@ -93,16 +93,22 @@ git pull
 rm -rf derived/scores/gpt2/work
 python -m n400parts.score --config configs/laptop.toml --dry-run
 python -m n400parts.score --config configs/laptop.toml
-python -m n400parts.score --config configs/laptop.toml --check devarda
-python scripts/run_qc.py gpt2
+make after-scoring
 ```
 
 The first run processed 68,513 sequences in 5 minutes 3 seconds on the
-author's laptop. At that rate the 907,177 sequences of the extended design
-take a little over an hour; this is an estimate, and the run can be
-interrupted and resumed as before. `run_qc.py` needs no torch and writes
-results/qc/gpt2_m300_500.json and .md: the Monte Carlo noise of the
-decomposition with the new scores.
+author's laptop; the 907,177 sequences of the extended design took one hour
+on 2026-11-10. The run can be interrupted and resumed as before.
+
+`make after-scoring` needs no torch. It produces again every report that is
+computed from the scores and records their SHA-256: the check against the
+released values, the quality control (results/qc/gpt2_m300_500.json and .md:
+the Monte Carlo noise of the decomposition with the new scores), the
+surprisal regression and the bridge. Commit them together with the scores.
+A report that still names the earlier scores fails tests/test_results.py,
+which says what to run. The design analysis of decomposition B
+(`python scripts/run_design_analysis.py --only B`) also starts from the
+scores; it takes a few minutes and is run in the analysis environment.
 
 To add the optional secondary models, remove the leading `# ` from their
 lines in configs/laptop.toml, or name them on the command line:
