@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow test-parse reproduce score after-scoring review-lists annotate decomp-a qc bridge design-analysis
+.PHONY: fetch test test-slow test-parse reproduce score after-scoring review-lists annotate decomp-a qc bridge design-analysis n400
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -74,3 +74,8 @@ bridge:
 # is not used). One linear-algebra thread per process: the fits are small.
 design-analysis:
 	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_design_analysis.py --jobs 4
+
+# The planned N400 models: decomposition A and B, the positive control, the
+# robustness variants and the held-out comparison (docs/analysis_plan.md).
+n400:
+	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/fit_n400.py gpt2 --recorded --jobs 4
