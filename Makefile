@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow test-parse reproduce score after-scoring review-lists annotate decomp-a qc bridge design-analysis n400
+.PHONY: fetch test test-slow test-parse test-stats reproduce score after-scoring review-lists annotate decomp-a qc bridge design-analysis n400 bayes
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -8,7 +8,7 @@ fetch:
 
 # Fast tests. The data tests fail (rather than skip) without `make fetch`.
 test:
-	REQUIRE_DATA=1 $(PYTHON) -m pytest -m "not slow and not torch and not parse"
+	REQUIRE_DATA=1 $(PYTHON) -m pytest -m "not slow and not torch and not parse and not stats"
 
 # Reference fits against the published results and the simulation checks.
 test-slow:
@@ -18,6 +18,11 @@ test-slow:
 # see docs/parsing.md).
 test-parse:
 	REQUIRE_PARSE=1 $(PYTHON) -m pytest -m parse
+
+# The Bayesian model on an invented experiment (environment with the stats
+# extra only: `pip install -e '.[dev,stats]'`).
+test-stats:
+	$(PYTHON) -m pytest -m stats
 
 # Refit all 162 networks (resumable, see scripts/reproduce_af2019.py --help),
 # then look closer at the networks that differ most from the published fits.
@@ -79,3 +84,8 @@ design-analysis:
 # robustness variants and the held-out comparison (docs/analysis_plan.md).
 n400:
 	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/fit_n400.py gpt2 --recorded --jobs 4
+
+# The Bayesian re-estimation of the model of decomposition B (environment
+# with the stats extra only).
+bayes:
+	$(PYTHON) scripts/fit_bayes.py gpt2 --recorded

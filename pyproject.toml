@@ -30,12 +30,11 @@ dev = [
     "pytest>=8",
     "matplotlib>=3.8",
 ]
-# Pins follow once an install test has passed. PyPI on 2026-11-05 listed
-# pymc 6.4.0, nutpie 0.16.11 and arviz 1.3.0.
+# The Bayesian re-estimation (src/n400parts/bayes.py), in an environment of
+# its own. Installed and run with Python 3.13, pytensor 3.3.8 and a C++
+# compiler.
 stats = [
-    "pymc",
-    "arviz",
-    "nutpie",
+    "pymc==6.4.0",
 ]
 # Language-model scoring on a laptop; never installed in the analysis container.
 laptop = [
@@ -74,4 +73,5 @@ markers = [
     "slow: long-running checks against published results (run with -m slow)",
     "torch: needs torch and transformers (run with -m torch)",
     "parse: needs spaCy, Benepar and their models, in the parse environment only (run with -m parse)",
+    "stats: needs PyMC, in the environment with the stats extra (run with -m stats)",
 ]

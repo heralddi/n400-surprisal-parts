@@ -61,6 +61,7 @@ make qc          # Monte Carlo noise and sanity checks of the context decomposit
 make bridge      # the syntactic predictors against the order and the bag part (no EEG data)
 make design-analysis  # precision of the planned N400 models, from the design and simulated responses
 make n400        # the planned N400 models (docs/analysis_plan.md); needs the scores of the extended design
+make bayes       # stats environment only: Bayesian re-estimation of the model of decomposition B
 ```
 
 `make reproduce` writes the comparison with the published fits to
