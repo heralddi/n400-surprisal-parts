@@ -436,3 +436,161 @@ bits and mean I_order 1.71 bits, both intervals exclude zero, I_order is
 larger for closed-class than for open-class targets (1.85 against 1.53 bits,
 permutation p < 0.001), and the two parts are nearly uncorrelated
 (results/qc/gpt2_m50_20.json).
+
+### 2026-11-11 (6): the design analysis and what follows from it
+
+The design analysis of section 5 was run for GPT-2 small
+(results/design_analysis.md, `make design-analysis`; it does not use the
+recorded N400). It ran 200 simulated data sets per scenario instead of the 20
+planned, because a fit takes about a second. The yardstick is b_star = 0.059
+microvolts per bit, the mean absolute surprisal slope of the 18 fully trained
+networks of the reproduction. The simulation agrees with the normal
+approximation: the estimates spread as the standard errors say, the
+categories come out with the predicted frequencies, and the 95% intervals
+contain the truth in 90 to 99% of the 200 data sets of a scenario.
+
+Decomposition A. Model A4 estimates beta_resid well (standard error 0.14
+b_star) and the two structural slopes poorly (1.04 b_star for S_syntax and
+0.82 for S_semantic), because those components vary little. The contrasts
+detect, with 80% power, only differences of 2.9 and 2.3 b_star. If every part
+counted like surprisal, A-i would be reached with probability 0.90. If the
+structural parts counted double, A-i would still be reached with probability
+0.65 and A-ii with 0.35. If only the structural parts counted, A-iii would be
+reached with probability 0.34 and A-iv with 0.63. The chi-squared drops are
+no sharper: from A1 to A2 the drop has mean 1.0 and standard deviation 2.1
+over the simulated data sets when every part counts alike, and mean 2.9 and
+standard deviation 2.0 when the structural parts count double. Fixed here:
+
+- An A-i outcome is reported as "no detectable difference between the
+  parts", with both contrast intervals, and not as evidence that the parts
+  count alike; likewise a chi-squared drop whose interval contains 0.
+- The order of the categories, which the table of section 6 leaves open:
+  A-iii is checked first, then A-ii, then A-i. A-ii requires a negative
+  contrast, that is, a structural part that counts more per bit than the
+  residual. A structural part that counts reliably less falls under A-iv and
+  is reported with its direction.
+- A secondary model A5 is added, which asks a question the design can
+  answer: do the structural predictors themselves explain the N400 beyond
+  surprisal? A5 is A1 plus the four syntactic predictors and semantic
+  distance, standardised over the analysable targets as in section 5 (a
+  missing semantic distance at the mean), each with a by-participant slope.
+  Reported: every coefficient in microvolts per standard deviation with its
+  Wald 95% interval, and two likelihood-ratio tests against A5 without the
+  fixed effects in question (random effects unchanged), one for the four
+  syntactic predictors together and one for semantic distance,
+  Holm-corrected over the two. Their standard errors are 0.10 to 0.11 of the
+  surprisal effect per standard deviation of S_full (0.27 microvolts), so an
+  effect of about 0.3 of that size is detected with 80% power. A5 has no
+  decision table.
+
+Decomposition B, with the scores of the extended design. The standard error
+of Delta is 0.37 b_star, so a difference of 1.03 b_star between the weights
+of order and bag information is detected with 80% power. If every part
+counted like surprisal, B-A would be reached with probability 0.92. If order
+information counted half, B-A would be reached with probability 0.43, B-B
+with 0.26 and B-E with 0.30. If it did not count at all, B-B would be reached
+with probability 0.75 and B-E with 0.20. Fixed here: the table of section 7
+has no row for a slope of I_order that is reliably negative while Delta is
+not reliably positive; such an outcome is reported as "other", with the
+estimates.
+
+### 2026-11-11 (7): procedures fixed before the N400 is analysed
+
+Sections 6 and 7 name several procedures without saying everything a program
+needs. The following is what src/n400parts/n400.py and src/n400parts/bayes.py
+do. Both were written and tested on simulated responses only (for example
+`python scripts/fit_n400.py gpt2 --simulate B-2 --out <folder>`).
+
+- Sentence bootstrap (amendment 4). Sentences are drawn with replacement, as
+  many as there are. A sentence drawn more than once enters as separate
+  sentences: its targets get item labels of their own. In every replicate
+  the surprisal regression and its components are computed again from the
+  drawn targets before the baseline and A1 to A3 are refitted.
+- Robustness. "Decomposition A" means the baseline and A1 to A4; A5, the
+  bootstrap and the held-out comparison are not repeated. R1 recomputes both
+  decompositions from the uncorrected word probabilities. R2 keeps the
+  trials of open-class targets; the predictors are those of the main
+  analysis, centred again over the remaining trials, and the closed/open
+  code leaves the model. R3 takes the bag mixture over the draws that are
+  not the original order and leaves out the targets all of whose draws are
+  the original order (one context word). R4 removes every term that involves
+  log frequency, fixed and random; the predictors that correlate with
+  frequency then take over its effect (on a simulated response this changed
+  the category of A4), so R4 shows how much a conclusion leans on the
+  frequency control and is not a second answer to question 2. R5 repeats the
+  surprisal regression with the syntactic block reduced to the two
+  dependency measures, and to the two constituency measures.
+- Held-out comparison. Each participant x sentence block goes to one of ten
+  folds at random. A model fitted to nine folds predicts a held-out trial by
+  its fixed effects plus the predicted effects of the trial's participant
+  and item, with the estimated residual variance; the score is the Gaussian
+  log density. The spline has its knots at the minimum, the quartiles and
+  the maximum of S_full over the targets; the baseline keeps the
+  by-participant slope of S_full, and an alternative adds its predictor with
+  a by-participant slope. Alternative and baseline are compared by the
+  per-block sums of the score in a two-sided sign-flip test with 10,000
+  flips. With blocks as the unit every held-out word is known to the model
+  from other participants, and its predicted item effect carries much of
+  what a word-level predictor could add. The comparison is therefore run a
+  second time with whole sentences as the unit of the folds and of the test.
+  Both are reported; neither changes a category.
+- Bayesian model of decomposition B. Priors: Normal(0, 5) for the intercept,
+  Normal(0, 0.5) per bit for the slopes of the four parts, Normal(0, 2) for
+  the other fixed effects, HalfNormal(10) for the residual SD, HalfNormal(2)
+  for the SDs of the participant and item intercepts, HalfNormal(0.5) for
+  the SDs of the by-participant slopes of the parts and HalfNormal(1) for
+  those of the controls. NUTS with 4 chains of 1,000 warm-up and 1,000 kept
+  draws, seed 20261110. The category is read from 95% equal-tailed posterior
+  intervals. If it differs from the maximum-likelihood category, the more
+  conservative one is the one that comes first in B-E, other, B-A, B-B, B-C,
+  B-D.
+- The N400 models refuse scores of the first design: decomposition B is
+  analysed only with the 300 bag and 500 control draws of amendment (2). The
+  two scripts fit the recorded N400 only when called with --recorded.
+
+### 2026-11-11 (8): the second quality control, and results that involve no EEG data
+
+The extended design was scored on 2026-11-10: 907,177 sequences, 912,024
+rows (derived/scores/gpt2/manifest.json). The check against the released
+GPT-2 values gives the same largest difference as before, 2.69e-4 nats over
+1,476 words. The second run also reproduces the first: the three
+whole-sentence passes are identical, the 73,197 sequences that both runs
+scored differ by at most 4.7e-5 nats in any log-probability, and the
+decomposition cut to the first 50 and 20 draws agrees with the first scores
+to 2.1e-5 bits.
+
+Quality control (results/qc/gpt2_m300_500.md). The split-half reliability of
+I_order is 0.9911. That of I_bag is 0.9795, which is below the 0.98 of
+section 5 and below the 0.988 that amendment (2) predicted. The prediction
+assumed that the error variance of S_ctrl falls in proportion to the number
+of draws. It does not: it is 0.074 bits squared at 500 draws, against the
+0.029 expected from 20 draws, because the probability of a word over random
+contexts has a heavy upper tail that 20 draws rarely reach. Amendment (2)
+rules out a further round, so the analyses go ahead as planned, the
+shortfall is stated with the results of decomposition B, and the slopes of
+I_bag and I_order are also reported divided by the reliabilities 0.9795 and
+0.9911. The other checks hold: the identity is exact (to 1e-15 bits); mean
+I_bag is 1.80 bits (95% interval 1.69 to 1.92) and mean I_order 1.65 bits
+(1.54 to 1.75), so GPT-2 small stays in the inference of decomposition B;
+I_order is larger for closed-class than for open-class targets (1.81 against
+1.45 bits, permutation p = 0.0001). Much of that difference comes from the
+196 targets with one context word, whose I_order is zero by construction and
+which are mostly open-class: among the targets with two or more context
+words it is 1.94 against 1.84 bits (p = 0.31). The means quoted in amendment
+(5) came from the first scores, where the upward bias of a mean over 20
+draws put I_bag at 2.13 bits.
+
+Surprisal regression. S_full comes from the whole-sentence pass, so the
+coefficients and components of decomposition A are unchanged to the last
+digit. Its summary was written again because it names the scores it was
+computed from. tests/test_results.py now checks every report that records
+that hash, and `make after-scoring` writes the ones that need nothing but
+the scores.
+
+Bridge (question 4; results/bridge_gpt2_summary.json). Entered last, the
+syntactic block adds 0.014 to the R-squared of I_order and 0.016 to that of
+I_bag. The difference is -0.003, with a sentence-bootstrap 95% interval from
+-0.021 to 0.014. The expectation written down in section 7, a larger
+increment for I_order, is not borne out. Not part of the planned comparison
+and reported as an observation only: semantic distance adds 0.048 to the
+R-squared of I_bag and nothing to that of I_order.
