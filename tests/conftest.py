@@ -8,10 +8,15 @@ from __future__ import annotations
 
 import os
 
-import pytest
+# One thread per process for the linear algebra, set before numpy is loaded:
+# the matrices are small, and several threads per fit only slow each other down.
+for _name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ.setdefault(_name, "1")
 
-from n400parts import data
-from n400parts.fetch import ChecksumError, load_sources, raw_dir, verify
+import pytest  # noqa: E402
+
+from n400parts import data  # noqa: E402
+from n400parts.fetch import ChecksumError, load_sources, raw_dir, verify  # noqa: E402
 
 
 @pytest.fixture(scope="session")

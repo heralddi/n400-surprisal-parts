@@ -1,0 +1,373 @@
+{
+  "reference": {
+    "n_networks": 18,
+    "b_star": 0.05904402315057468,
+    "b_star_range": [
+      0.04842409698050063,
+      0.06750979828821088
+    ],
+    "slope_theta_per_bit": 0.003060666803773011,
+    "slope_sd_per_bit": 0.010753666102265944,
+    "slope_theta_per_sd": 0.0127796380695813,
+    "slope_sd_per_sd": 0.04490131383745224,
+    "mean_surprisal_sd_bits": 4.16206520567388,
+    "sigma2": 12.344712756188558,
+    "theta": {
+      "(1|subj_nr)": 0.19583866098499084,
+      "(0+baseline|subj_nr)": 0.05112024124544474,
+      "(0+log_freq|subj_nr)": 0.05622887153080171,
+      "(0+nr_char|subj_nr)": 0.031654067599418335,
+      "(0+word_pos|subj_nr)": 0.01613282549249069,
+      "(1|item)": 0.1408742111629687
+    },
+    "beta": {
+      "(Intercept)": -0.316256606227585,
+      "baseline": -0.42588346838863367,
+      "log_freq": -0.33911495432843913,
+      "nr_char": 0.10688254419297148,
+      "word_pos": 0.041391835329151104,
+      "log_freq:nr_char": 0.04687822576387467,
+      "log_freq:word_pos": -0.03593512794991309,
+      "nr_char:word_pos": 0.10732228276645225,
+      "log_freq:nr_char:word_pos": -0.0262674090347669
+    }
+  },
+  "source": {
+    "model": "gpt2",
+    "components": "decompA_gpt2_components.tsv",
+    "sha256": "6214e6bbf95463edfc656e8b3d6471a4976168bf4f275d16edd4d76eb481c4f2"
+  },
+  "decomposition": "A",
+  "n_trials": 32033,
+  "n_items": 1487,
+  "n_participants": 24,
+  "predictor_sd_bits": {
+    "S_syntax": 0.42863247328802606,
+    "S_semantic": 0.5295371291075617,
+    "S_resid": 3.0568644979096953
+  },
+  "assumed_theta": {
+    "(1|subj_nr)": 0.19583866098499084,
+    "(0+S_syntax|subj_nr)": 0.003060666803773011,
+    "(0+S_semantic|subj_nr)": 0.003060666803773011,
+    "(0+S_resid|subj_nr)": 0.003060666803773011,
+    "(0+baseline|subj_nr)": 0.05112024124544474,
+    "(0+log_freq|subj_nr)": 0.05622887153080171,
+    "(0+nr_char|subj_nr)": 0.031654067599418335,
+    "(0+word_pos|subj_nr)": 0.01613282549249069,
+    "(1|item)": 0.1408742111629687
+  },
+  "precision": {
+    "S_syntax": {
+      "se": 0.061661941103818486,
+      "mde80": 0.17275118271661033,
+      "se_over_b_star": 1.0443384074043798,
+      "mde80_over_b_star": 2.925803044891749
+    },
+    "S_semantic": {
+      "se": 0.048672217621451,
+      "mde80": 0.13635936542103466,
+      "se_over_b_star": 0.8243377572244122,
+      "mde80_over_b_star": 2.30945247537231
+    },
+    "S_resid": {
+      "se": 0.00811720415517936,
+      "mde80": 0.02274103917355566,
+      "se_over_b_star": 0.13747715216625367,
+      "mde80_over_b_star": 0.38515395733724356
+    },
+    "syntax_minus_resid": {
+      "se": 0.06194343954983536,
+      "mde80": 0.17353982460189296,
+      "se_over_b_star": 1.0491060101352945,
+      "mde80_over_b_star": 2.939159890228515
+    },
+    "semantic_minus_resid": {
+      "se": 0.04931014128341812,
+      "mde80": 0.13814656292268623,
+      "se_over_b_star": 0.8351419610697409,
+      "mde80_over_b_star": 2.339721373158862
+    }
+  },
+  "n_rep": 200,
+  "seed": 20261110,
+  "n_draws": 200000,
+  "scenarios": {
+    "A-1": {
+      "effects": {
+        "S_syntax": -0.05904402315057468,
+        "S_semantic": -0.05904402315057468,
+        "S_resid": -0.05904402315057468
+      },
+      "analytic": {
+        "A-i": 0.902155,
+        "A-ii": 0.049625,
+        "A-iii": 0.0,
+        "A-iv": 0.04822
+      },
+      "simulated": {
+        "n_rep": 200,
+        "n_converged": 200,
+        "mean_estimate": {
+          "S_syntax": -0.059336422664619255,
+          "S_semantic": -0.0635734869662412,
+          "S_resid": -0.059298102249668874,
+          "syntax_minus_resid": -3.832041495036423e-05,
+          "semantic_minus_resid": -0.004275384716572308
+        },
+        "sd_of_estimates": {
+          "S_syntax": 0.0629870580519483,
+          "S_semantic": 0.051612597405899276,
+          "S_resid": 0.008321700308485972,
+          "syntax_minus_resid": 0.06305298357861722,
+          "semantic_minus_resid": 0.0518053105027433
+        },
+        "mean_reported_se": {
+          "S_syntax": 0.06290803296426749,
+          "S_semantic": 0.049975168826894845,
+          "S_resid": 0.008202446914432665,
+          "syntax_minus_resid": 0.0632001607481425,
+          "semantic_minus_resid": 0.0506145955136586
+        },
+        "categories": {
+          "A-i": 0.91,
+          "A-ii": 0.07,
+          "A-iii": 0.0,
+          "A-iv": 0.02
+        },
+        "first_replicate": {
+          "rep": 0,
+          "estimates": {
+            "S_syntax": 0.0190570551821491,
+            "S_semantic": -0.040538079488323914,
+            "S_resid": -0.056811213113651324,
+            "syntax_minus_resid": 0.07586826829580043,
+            "semantic_minus_resid": 0.01627313362532741
+          },
+          "category": "A-i"
+        },
+        "interval_coverage": {
+          "S_syntax": 0.935,
+          "S_semantic": 0.955,
+          "S_resid": 0.96,
+          "syntax_minus_resid": 0.95,
+          "semantic_minus_resid": 0.96
+        },
+        "chi2_mean": {
+          "A1": 60.865079317900964,
+          "A2": 59.91420565434062,
+          "A3": 58.00444920650014,
+          "drop_A1_A2": 0.9508736635603419,
+          "drop_A1_A3": 2.8606301114008237
+        },
+        "chi2_sd": {
+          "A1": 16.34689201729839,
+          "A2": 16.213571141492157,
+          "A3": 15.819720806095376,
+          "drop_A1_A2": 2.0571126543668363,
+          "drop_A1_A3": 3.338707156798022
+        },
+        "share_of_positive_drops": {
+          "drop_A1_A2": 0.705,
+          "drop_A1_A3": 0.795
+        }
+      }
+    },
+    "A-2": {
+      "effects": {
+        "S_syntax": -0.11808804630114936,
+        "S_semantic": -0.11808804630114936,
+        "S_resid": -0.05904402315057468
+      },
+      "analytic": {
+        "A-i": 0.64883,
+        "A-ii": 0.34923,
+        "A-iii": 0.0,
+        "A-iv": 0.00194
+      },
+      "simulated": {
+        "n_rep": 200,
+        "n_converged": 200,
+        "mean_estimate": {
+          "S_syntax": -0.11518992187550013,
+          "S_semantic": -0.11912235487729013,
+          "S_resid": -0.05839506741475387,
+          "syntax_minus_resid": -0.05679485446074627,
+          "semantic_minus_resid": -0.06072728746253625
+        },
+        "sd_of_estimates": {
+          "S_syntax": 0.05899551727619734,
+          "S_semantic": 0.04726752288991619,
+          "S_resid": 0.007747075434759193,
+          "syntax_minus_resid": 0.059138631694101246,
+          "semantic_minus_resid": 0.047911262636993864
+        },
+        "mean_reported_se": {
+          "S_syntax": 0.06280796189772812,
+          "S_semantic": 0.04994341730836732,
+          "S_resid": 0.008270569858100391,
+          "syntax_minus_resid": 0.06310890937608354,
+          "semantic_minus_resid": 0.050594987931749796
+        },
+        "categories": {
+          "A-i": 0.66,
+          "A-ii": 0.34,
+          "A-iii": 0.0,
+          "A-iv": 0.0
+        },
+        "first_replicate": {
+          "rep": 0,
+          "estimates": {
+            "S_syntax": -0.047500045648196355,
+            "S_semantic": -0.08283051112955181,
+            "S_resid": -0.05795559386322438,
+            "syntax_minus_resid": 0.010455548215028025,
+            "semantic_minus_resid": -0.02487491726632743
+          },
+          "category": "A-i"
+        },
+        "interval_coverage": {
+          "S_syntax": 0.955,
+          "S_semantic": 0.985,
+          "S_resid": 0.965,
+          "syntax_minus_resid": 0.955,
+          "semantic_minus_resid": 0.98
+        },
+        "chi2_mean": {
+          "A1": 62.8255749301381,
+          "A2": 59.97480287798069,
+          "A3": 55.21224085269612,
+          "drop_A1_A2": 2.8507720521574083,
+          "drop_A1_A3": 7.613334077441977
+        },
+        "chi2_sd": {
+          "A1": 15.580014021963782,
+          "A2": 15.160228026758201,
+          "A3": 14.599495329860416,
+          "drop_A1_A2": 2.003096827926474,
+          "drop_A1_A3": 3.5454573856985676
+        },
+        "share_of_positive_drops": {
+          "drop_A1_A2": 0.935,
+          "drop_A1_A3": 0.985
+        }
+      }
+    },
+    "A-3": {
+      "effects": {
+        "S_syntax": -0.05904402315057468,
+        "S_semantic": -0.05904402315057468,
+        "S_resid": 0.0
+      },
+      "analytic": {
+        "A-i": 0.019495,
+        "A-ii": 0.01366,
+        "A-iii": 0.33689,
+        "A-iv": 0.629955
+      },
+      "simulated": {
+        "n_rep": 200,
+        "n_converged": 200,
+        "mean_estimate": {
+          "S_syntax": -0.059337486526046625,
+          "S_semantic": -0.05861144173905583,
+          "S_resid": -0.0016817840803697093,
+          "syntax_minus_resid": -0.05765570244567691,
+          "semantic_minus_resid": -0.05692965765868612
+        },
+        "sd_of_estimates": {
+          "S_syntax": 0.05667281899085297,
+          "S_semantic": 0.049132325510204855,
+          "S_resid": 0.00812488787029945,
+          "syntax_minus_resid": 0.05659175404829319,
+          "semantic_minus_resid": 0.049520088102296585
+        },
+        "mean_reported_se": {
+          "S_syntax": 0.0631591342768494,
+          "S_semantic": 0.04984520472800033,
+          "S_resid": 0.008187103652157943,
+          "syntax_minus_resid": 0.06344758317935595,
+          "semantic_minus_resid": 0.050484127718445924
+        },
+        "categories": {
+          "A-i": 0.025,
+          "A-ii": 0.015,
+          "A-iii": 0.3,
+          "A-iv": 0.66
+        },
+        "first_replicate": {
+          "rep": 0,
+          "estimates": {
+            "S_syntax": -0.09230424251177344,
+            "S_semantic": -0.03552813743615177,
+            "S_resid": -0.015069917542975314,
+            "syntax_minus_resid": -0.07723432496879812,
+            "semantic_minus_resid": -0.020458219893176456
+          },
+          "category": "A-iv"
+        },
+        "interval_coverage": {
+          "S_syntax": 0.975,
+          "S_semantic": 0.95,
+          "S_resid": 0.955,
+          "syntax_minus_resid": 0.955,
+          "semantic_minus_resid": 0.945
+        },
+        "chi2_mean": {
+          "A1": 1.9268584286664554,
+          "A2": 1.835351232658286,
+          "A3": 1.7398162084360955,
+          "drop_A1_A2": 0.09150719600816956,
+          "drop_A1_A3": 0.18704222023035982
+        },
+        "chi2_sd": {
+          "A1": 2.1423489546399446,
+          "A2": 2.0373960597964835,
+          "A3": 1.891356899405187,
+          "drop_A1_A2": 0.4496075257750809,
+          "drop_A1_A3": 0.9664764292681434
+        },
+        "share_of_positive_drops": {
+          "drop_A1_A2": 0.555,
+          "drop_A1_A3": 0.585
+        }
+      }
+    }
+  },
+  "direct": {
+    "sd_S_full_bits": 4.577891448843521,
+    "surprisal_effect_per_sd": 0.2702971286863347,
+    "precision": {
+      "S_full": {
+        "se": 0.00812317145678691,
+        "se_over_surprisal_effect": 0.1375782174610818,
+        "mde80_over_surprisal_effect": 0.3854371003732982
+      },
+      "n_dependents": {
+        "se": 0.02975511868844121,
+        "se_over_surprisal_effect": 0.11008299952372201,
+        "mde80_over_surprisal_effect": 0.30840690423119654
+      },
+      "head_distance": {
+        "se": 0.02783622436236142,
+        "se_over_surprisal_effect": 0.1029837960086652,
+        "mde80_over_surprisal_effect": 0.2885178806030377
+      },
+      "depth": {
+        "se": 0.030039188412537755,
+        "se_over_surprisal_effect": 0.11113395306317375,
+        "mde80_over_surprisal_effect": 0.311351240132248
+      },
+      "closure": {
+        "se": 0.02786923893906642,
+        "se_over_surprisal_effect": 0.10310593780449356,
+        "mde80_over_surprisal_effect": 0.28886007125274427
+      },
+      "semantic_distance": {
+        "se": 0.02771029634026448,
+        "se_over_surprisal_effect": 0.10251790862499612,
+        "mde80_over_surprisal_effect": 0.2872126573956451
+      }
+    }
+  }
+}

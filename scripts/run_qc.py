@@ -16,21 +16,10 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
-from n400parts import data, lists, qc, score
+from n400parts import lists, qc, score
 from n400parts.fetch import repo_root
-
-
-def closed_labels() -> pd.Series:
-    """closed/open label of every analysable target, by item (from data/lists/closed_class.tsv)."""
-    eeg = data.read_eeg()
-    tok = data.tokens(eeg)
-    analysable = np.sort(data.prepare_eeg(eeg, data.read_subjects())["item"].unique())
-    types = data.type_table(tok, analysable)
-    labels = lists.token_labels(tok, types, lists.closed_class(types))
-    return pd.Series(labels.to_numpy(), index=tok["item"].to_numpy(), name="label").loc[analysable]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -45,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         parts, manifest = score.read_parts(args.slug, corrected=not args.uncorrected,
                                            m_bag=args.m_bag, m_ctrl=args.m_ctrl)
-        labels = closed_labels()
+        labels = lists.analysable_labels()
     except (ValueError, FileNotFoundError, lists.DecisionError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1

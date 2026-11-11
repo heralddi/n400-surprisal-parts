@@ -28,9 +28,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
-from .data import token_type_ids
+from .data import prepare_eeg, read_eeg, read_subjects, token_type_ids, tokens, type_table
 from .fetch import repo_root
 
 LABELS = ("closed", "open")
@@ -138,3 +139,13 @@ def sentence_initial_keep_case(types: pd.DataFrame, path: Path | str | None = No
 def token_labels(tok: pd.DataFrame, types: pd.DataFrame, labels: pd.Series) -> pd.Series:
     """The closed/open label of every token in a token table (tokens of unlabelled types get NaN)."""
     return token_type_ids(tok, types).map(labels).rename("label")
+
+
+def analysable_labels(raw: Path | None = None) -> pd.Series:
+    """The closed/open label of every analysable target, indexed by item (from closed_class.tsv)."""
+    eeg = read_eeg(raw)
+    tok = tokens(eeg)
+    analysable = np.sort(prepare_eeg(eeg, read_subjects(raw))["item"].unique())
+    types = type_table(tok, analysable)
+    labels = token_labels(tok, types, closed_class(types))
+    return pd.Series(labels.to_numpy(), index=tok["item"].to_numpy(), name="label").loc[analysable]
