@@ -842,6 +842,23 @@ def reading_of_a4(a4: Mapping) -> str:
         f" Direction: {' and '.join(less)} reliably counts less per bit than the residual." if less else "")
 
 
+B_READINGS = {
+    "B-A": "One number is enough: the slope of I_order is reliably positive and the interval of Delta contains zero.",
+    "B-B": "Bag-like: Delta is reliably negative and the interval of the I_order slope contains zero.",
+    "B-C": "Partial: Delta is reliably negative and the slope of I_order is reliably positive.",
+    "B-D": "Order-weighted: Delta is reliably positive, so a bit of order information goes with a larger change in "
+           "the N400 than a bit of bag information.",
+    "B-E": "Inconclusive: the intervals of the I_order slope and of Delta both contain zero.",
+    "other": "Not foreseen by the table of section 7 (amendment (6)): the slope of I_order is reliably negative and "
+             "Delta is not reliably positive.",
+    NOT_DETERMINED: "No category: the fit did not converge (amendment (10)).",
+}
+
+
+def p_text(p: float) -> str:
+    return "< 0.0001" if p < 1e-4 else f"{p:.4f}"
+
+
 def reading_of_drop(interval: Mapping[str, float] | None, removed: str) -> str:
     """The sentence that section 6 and amendment (6) fix for a change in chi-squared and its interval."""
     if interval is None:
@@ -891,6 +908,12 @@ def to_markdown(results: Mapping, title: str) -> str:
                     else f"[{boot['low']:+.2f}, {boot['high']:+.2f}]")
         reading = reading_of_drop(boot, removed) if "bootstrap" in a else ""
         lines.append(f"| {label} | {a[name]:+.2f} | {interval} | {reading} |")
+    expected = results.get("design_expectation")
+    if expected:
+        lines += ["", f"The drops are expected to be positive even when every part counts like surprisal: in the "
+                  f"design analysis (scenario {expected['scenario']}, {expected['n_rep']} simulated data sets) their "
+                  f"means are {expected['drop_A1_A2']:+.2f} and {expected['drop_A1_A3']:+.2f}. A positive drop "
+                  "alone does not show that the removed part counts more per bit than the rest."]
     lines += ["", f"A4, the components together. Category: **{a['A4']['category']}**. {reading_of_a4(a['A4'])}", "",
               "| Quantity | Estimate | SE | z | 95% interval |", "|---|---|---|---|---|"]
     lines += [_row(name, row) for name, row in {**a["A4"]["slopes"], **a["A4"]["contrasts"]}.items()]
@@ -899,10 +922,13 @@ def to_markdown(results: Mapping, title: str) -> str:
                   "bit for S_full):", "", "| Predictor | Estimate | SE | z | 95% interval |", "|---|---|---|---|---|"]
         lines += [_row(name, row) for name, row in a["A5"]["slopes"].items()]
         lines += ["", "| Test | Chi-squared | df | p | p, Holm |", "|---|---|---|---|---|"]
+        labels = {"syntactic": "the four syntactic predictors", "semantic": "semantic distance"}
         for block, test in a["A5"]["tests"].items():
-            lines.append(f"| {block} predictors | {test['chi2']:.2f} | {test['df']} | {test['p']:.4f} | "
-                         f"{test['p_holm']:.4f} |")
-    lines += _decomposition_b(b)
+            lines.append(f"| {labels.get(block, block)} | {test['chi2']:.2f} | {test['df']} | {p_text(test['p'])} | "
+                         f"{p_text(test['p_holm'])} |")
+        lines += ["", "The planned tests of A5 are these likelihood-ratio tests; the Wald intervals of single "
+                  "predictors above are descriptive."]
+    lines += _decomposition_b(b, results)
     lines += ["", "## Positive control", "",
               "The original model with the language model's S_full in place of the network surprisal:", "",
               "| Variant | SD, bits | Slope per bit | Slope per SD | z | Chi-squared |", "|---|---|---|---|---|---|"]
@@ -920,14 +946,55 @@ def to_markdown(results: Mapping, title: str) -> str:
     return "\n".join(lines)
 
 
-def _decomposition_b(b: Mapping) -> list[str]:
+def _category_lines(results: Mapping) -> list[str]:
+    """The category of decomposition B as section 7 and amendments (7) and (10) say to report it.
+
+    The maximum-likelihood category stands alone until the Bayesian
+    re-estimation has run, and when that fit is not usable. When the two
+    categories differ, the more conservative one comes first.
+    """
+    b, model = results["B"], results["source"]["model"]
+    ml = b["category"]
+    bayes = results.get("bayes")
+    where = f"results/n400_{model}_bayes.md"
+    if not bayes:
+        return [f"Category (maximum likelihood): **{ml}**. {B_READINGS.get(ml, '')}", "",
+                f"The model is also re-estimated in a Bayesian model ({where}); if the two categories differ, the "
+                "more conservative one comes first (amendment (7))."]
+    if not bayes["usable"]:
+        return [f"Category: **{ml}**. {B_READINGS.get(ml, '')}", "",
+                "This is the maximum-likelihood category. The Bayesian re-estimation did not meet the convergence "
+                f"criteria of amendment (10) and is not used ({where})."]
+    posterior = (f"Delta {bayes['Delta']['mean']:+.4f}, 95% posterior interval [{bayes['Delta']['low']:+.4f}, "
+                 f"{bayes['Delta']['high']:+.4f}]")
+    if bayes["category"] == ml:
+        return [f"Category: **{ml}**. {B_READINGS.get(ml, '')}", "",
+                f"Maximum likelihood and the Bayesian re-estimation ({where}; {posterior}) give the same category."]
+    first = bayes["category_reported_first"]
+    return [f"Category: **{first}**. {B_READINGS.get(first, '')}", "",
+            f"The two analyses differ, and amendment (7) puts the more conservative category first. Maximum "
+            f"likelihood gives **{ml}** ({B_READINGS.get(ml, '')}); the Bayesian re-estimation ({where}; "
+            f"{posterior}) gives **{bayes['category']}**."]
+
+
+def _decomposition_b(b: Mapping, results: Mapping | None = None) -> list[str]:
     lines = ["", "## Decomposition B", ""]
     if "excluded" in b:
         return lines + [f"Not analysed: {b['excluded']}."]
-    lines += [f"Category: **{b['category']}**." + (" No category: the fit did not converge (amendment (10))."
-                                                   if b["category"] == NOT_DETERMINED else ""), "",
-              "| Quantity | Estimate | SE | z | 95% interval |", "|---|---|---|---|---|"]
-    lines += [_row(name, row) for name, row in b["slopes"].items()]
+    if results is None:
+        lines.append(f"Category (maximum likelihood): **{b['category']}**. {B_READINGS.get(b['category'], '')}")
+    else:
+        lines += _category_lines(results)
+        others = {name: row["B"]["category"] for name, row in results.get("robustness", {}).items()
+                  if "B" in row and "category" in row["B"] and row["B"]["category"] != b["category"]}
+        if others:
+            lines += ["", "Robustness variants (maximum likelihood) with another category than the main "
+                      f"maximum-likelihood fit ({b['category']}): "
+                      + ", ".join(f"{name} ({category})" for name, category in others.items()) + "."]
+    lines += ["", "Maximum-likelihood estimates:"]
+    lines += ["", "| Quantity | Estimate | SE | z | 95% interval |", "|---|---|---|---|---|"]
+    lines += [_row("closed (closed minus open, microvolts)" if name == "closed" else name, row)
+              for name, row in b["slopes"].items()]
     lines.append(_row("Delta = I_order - I_bag", b["Delta"]))
     test = b["shared_coefficient_test"]
     lines += ["", f"Test against one shared coefficient for I_bag and I_order: chi-squared {test['chi2']:.2f}, "
@@ -957,8 +1024,10 @@ def _robustness_and_held_out(results: Mapping) -> list[str]:
         lines += ["", "## Robustness", "",
                   "R1 uncorrected word probabilities; R2 open-class targets only; R3 bag mixture without the "
                   "original order; R4 no log-frequency terms; R5 syntactic block reduced to the dependency or the "
-                  "constituency measures. All are reported; none replaces the main analysis.", "",
-                  "| Variant | Trials | A4 category | beta_resid | A1 - A2 | A1 - A3 | B category | Delta | "
+                  "constituency measures. All are reported; none replaces the main analysis. R4 shows how much a "
+                  "conclusion leans on the frequency control and is not a second answer to question 2 (amendment "
+                  "(7)).", "",
+                  "| Variant | Trials | A4 category | beta_resid | A1 - A2 | A1 - A3 | B category (ML) | Delta | "
                   "95% interval of Delta |", "|---|---|---|---|---|---|---|---|---|"]
         rows = {"main": {"n_trials": results["n_trials"], "A": a, "B": b}, **results["robustness"]}
         for name, row in rows.items():

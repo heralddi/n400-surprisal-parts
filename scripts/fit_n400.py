@@ -8,7 +8,9 @@ Writes results/n400_<model>.json and results/n400_<model>.md: decomposition
 A (models A1 to A5 with the sentence bootstrap of the chi-squared drops),
 decomposition B, the positive control, the robustness variants R1 to R5 and
 the held-out comparison. What is computed is described in
-src/n400parts/n400.py.
+src/n400parts/n400.py. The report also cites the design analysis and, once
+scripts/fit_bayes.py has run on the same results, the Bayesian category;
+--report-only rebuilds it from the .json without fitting anything.
 
 The response has to be named: --recorded for the recorded N400, or
 --simulate with a scenario of the design analysis (A-1 ... B-3, or null).
@@ -57,6 +59,39 @@ def network_fits(results: Path) -> dict:
     return {"n": len(fits), "epoch": int(last["epoch"].iloc[0]), "fits": fits}
 
 
+def design_expectation(results: Path) -> dict | None:
+    """The mean chi-squared drops of the design analysis when every part counts like surprisal (scenario A-1)."""
+    path = results / "design_analysis_A.json"
+    if not path.is_file():
+        return None
+    simulated = json.loads(path.read_text(encoding="utf-8"))["scenarios"]["A-1"]["simulated"]
+    return {"scenario": "A-1", "n_rep": int(simulated["n_rep"]),
+            "drop_A1_A2": float(simulated["chi2_mean"]["drop_A1_A2"]),
+            "drop_A1_A3": float(simulated["chi2_mean"]["drop_A1_A3"])}
+
+
+def bayes_summary(folder: Path, stem: str, results: dict) -> dict | None:
+    """The Bayesian re-estimation of the same results, if it was run on them; None otherwise."""
+    path = folder / f"{stem}_bayes.json"
+    if not path.is_file() or "excluded" in results["B"]:
+        return None
+    found = json.loads(path.read_text(encoding="utf-8"))
+    same = (found["source"]["scores_sha256"] == results["source"]["scores_sha256"]
+            and found.get("simulated") == results.get("simulated")
+            and found.get("maximum_likelihood_category") == results["B"]["category"])
+    if not same:
+        return None
+    return {"usable": bool(found["usable"]), "category": found["category"], "Delta": found["Delta"],
+            "category_reported_first": found.get("category_reported_first", found["category"])}
+
+
+def write_report(folder: Path, stem: str, title: str, results: dict) -> None:
+    """The .md next to the .json; it also reads the design analysis and, if present, the Bayesian results."""
+    extra = {"design_expectation": design_expectation(repo_root() / "results"),
+             "bayes": bayes_summary(folder, stem, results)}
+    (folder / f"{stem}.md").write_text(n400.to_markdown({**results, **extra}, title), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slug", help="model folder under derived/scores, e.g. gpt2")
@@ -68,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
     response.add_argument("--recorded", action="store_true", help="fit the recorded N400")
     response.add_argument("--simulate", choices=SCENARIOS, default=None,
                           help="fit a response drawn from this scenario of the design analysis instead")
+    response.add_argument("--report-only", action="store_true",
+                          help="only rebuild the .md from results/n400_<model>.json, for example after the "
+                               "Bayesian re-estimation")
     parser.add_argument("--seed", type=int, default=1, help="seed of the simulated response")
     parser.add_argument("--out", type=Path, default=None, help="output folder (default: results)")
     args = parser.parse_args(argv)
@@ -76,6 +114,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.simulate and (args.out is None or inside(out, results_dir)):
         print("error: --simulate needs --out with a folder outside results/", file=sys.stderr)
         return 1
+    if args.report_only:
+        path = out / f"n400_{args.slug}.json"
+        if not path.is_file():
+            print(f"error: {path} not found; fit the models first", file=sys.stderr)
+            return 1
+        results = json.loads(path.read_text(encoding="utf-8"))
+        write_report(out, f"n400_{args.slug}", f"N400 models: {args.slug}", results)
+        print(f"rebuilt n400_{args.slug}.md from n400_{args.slug}.json")
+        return 0
 
     started = time.time()
     try:
@@ -107,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     with open(out / f"{stem}.json", "w", encoding="utf-8") as fh:
         json.dump(results, fh, indent=2)
         fh.write("\n")
-    (out / f"{stem}.md").write_text(n400.to_markdown(results, title), encoding="utf-8")
+    write_report(out, stem, title, results)
     b = results["B"]
     summary_b = ("excluded" if not with_b else f"{b['category']} (Delta {b['Delta']['estimate']:+.4f}, 95% interval "
                  f"[{b['Delta']['low']:+.4f}, {b['Delta']['high']:+.4f}])")

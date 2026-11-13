@@ -277,7 +277,8 @@ def to_markdown(result: Mapping, title: str, maximum_likelihood: Mapping | None 
         "The model of decomposition B with priors on every parameter (src/n400parts/bayes.py), sampled with "
         f"{result['chains']} chains of {result['draws_per_chain']} draws. Slopes in microvolts per bit; intervals are "
         "95% equal-tailed posterior intervals.", "",
-        f"Category: **{result['category']}**. Divergent transitions: {result['divergences']}; largest R-hat "
+        f"Category: **{result['category']}**. {n400.B_READINGS.get(result['category'], '')}", "",
+        f"Divergent transitions: {result['divergences']}; largest R-hat "
         f"{result['max_rhat']:.3f} ({result['diagnostics']['max_rhat_of']}); smallest effective sample size "
         f"{result['min_ess']:.0f} ({result['diagnostics']['min_ess_of']}), over every fixed effect, the residual SD "
         "and every random-effect SD.", "",

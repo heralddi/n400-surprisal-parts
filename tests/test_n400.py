@@ -385,11 +385,15 @@ def test_positive_control_and_the_whole_analysis_with_its_report(under_b):
                                                       {"network": "GRU 2", "b": -0.2787, "z": -6.93, "chi2": 51.0}]}
     report = n400.to_markdown(found, "N400 models: toy")
     for expected in ("## Decomposition A", "## Decomposition B", "## Positive control", "| A3 |", "Delta = I_order",
-                     "| syntactic predictors |", "the 2 fully trained networks", "| GRU 2 | -0.2787 | -6.93 | 51.00 |",
+                     "| the four syntactic predictors |", "the 2 fully trained networks", "| GRU 2 | -0.2787 | -6.93 | 51.00 |",
                      "300 bag and 500 control draws", n400.reading_of_a4(found["A"]["A4"])):
         assert expected in report
     assert "## Robustness" not in report and "## Held-out prediction" not in report
     assert n400.not_converged(found) == [] and "Every fit converged." in report
+    assert "| closed (closed minus open, microvolts) |" in report and n400.B_READINGS[found["B"]["category"]] in report
+    assert "The planned tests of A5 are these likelihood-ratio tests" in report
+    assert "Category (maximum likelihood): **" in report                 # the Bayesian fit has not run yet
+    assert "are expected to be positive even when every part counts" not in report
     broken = json.loads(json.dumps(found))
     broken["A"]["A5"]["converged"] = False
     broken["held_out"] = {"blocks": {"n_fits": 50, "n_not_converged": 2}}
@@ -612,6 +616,31 @@ def test_the_script_keeps_simulations_out_of_results_and_lists_the_networks(caps
     assert all(-0.3 < fit["b"] < -0.19 and fit["z"] < -4.9 for fit in networks["fits"])
 
 
+def test_the_script_rebuilds_the_report_and_finds_the_matching_bayesian_results(under_b, tmp_path, capsys):
+    module = script()
+    expected = module.design_expectation(repo_root() / "results")
+    assert expected["scenario"] == "A-1" and expected["n_rep"] == 200
+    assert expected["drop_A1_A2"] == pytest.approx(0.951, abs=1e-3) and expected["drop_A1_A3"] == pytest.approx(
+        2.861, abs=1e-3)
+    assert module.main(["gpt2", "--report-only", "--out", str(tmp_path)]) == 1
+    assert "fit the models first" in capsys.readouterr().err
+    found = json.loads(json.dumps(n400.analyse(under_b, n_boot=0)))
+    found["source"]["scores_sha256"] = "abc"
+    (tmp_path / "n400_gpt2.json").write_text(json.dumps(found), encoding="utf-8")
+    assert module.bayes_summary(tmp_path, "n400_gpt2", found) is None
+    bayes = {"source": {"scores_sha256": "abc"}, "usable": True, "category": "B-E",
+             "Delta": {"mean": 0.0, "low": -0.01, "high": 0.01},
+             "maximum_likelihood_category": found["B"]["category"], "category_reported_first": "B-E"}
+    (tmp_path / "n400_gpt2_bayes.json").write_text(json.dumps(bayes), encoding="utf-8")
+    assert module.bayes_summary(tmp_path, "n400_gpt2", found)["category"] == "B-E"
+    assert module.bayes_summary(tmp_path, "n400_gpt2", {**found, "source": {"scores_sha256": "other"}}) is None
+    assert module.main(["gpt2", "--report-only", "--out", str(tmp_path)]) == 0
+    report = (tmp_path / "n400_gpt2.md").read_text(encoding="utf-8")
+    assert "means are +0.95 and +2.86" in report
+    assert ("gives the same category" in report) == (found["B"]["category"] == "B-E")
+    assert json.loads((tmp_path / "n400_gpt2.json").read_text(encoding="utf-8")) == found   # the .json is untouched
+
+
 def test_the_recorded_n400_is_loaded_only_with_the_extended_design_and_its_quality_control(monkeypatch):
     first = n400.quality_control("gpt2", {"m_bag": 50, "m_ctrl": 20})
     assert first["reliability"] == {"I_bag": pytest.approx(0.8525, abs=1e-4), "I_order": pytest.approx(0.9439, abs=1e-4)}
@@ -657,6 +686,31 @@ def test_a_model_whose_parts_are_not_reliably_positive_is_left_out_of_decomposit
     assert n400.analyse(with_qc, n_boot=0)["B"]["reliability"]["I_bag"] == 0.99       # read from the quality control
 
 
+def test_the_report_cites_the_design_analysis_and_the_bayesian_category(under_b):
+    found = json.loads(json.dumps(n400.analyse(under_b, n_boot=2, seed=5)))
+    found["B"]["category"] = "B-D"
+    found["robustness"] = {"R1": {"n_trials": 1, "B": {"category": "B-A", "Delta": found["B"]["Delta"]}},
+                           "R5_dependency": {"n_trials": 1}}
+    expected = {"scenario": "A-1", "n_rep": 200, "drop_A1_A2": 0.95, "drop_A1_A3": 2.86}
+    delta = {"mean": 0.04, "low": -0.001, "high": 0.09}
+    pending = n400.to_markdown({**found, "design_expectation": expected}, "title")
+    assert "means are +0.95 and +2.86" in pending and "Category (maximum likelihood): **B-D**." in pending
+    assert "with another category than the main maximum-likelihood fit (B-D): R1 (B-A)." in pending
+    same = n400.to_markdown({**found, "bayes": {"usable": True, "category": "B-D", "category_reported_first": "B-D",
+                                                "Delta": delta}}, "title")
+    assert "Category: **B-D**." in same and "give the same category" in same and "Delta +0.0400" in same
+    differ = n400.to_markdown({**found, "bayes": {"usable": True, "category": "B-A",
+                                                  "category_reported_first": "B-A", "Delta": delta}}, "title")
+    section = differ[differ.index("## Decomposition B"):]
+    assert section.index("Category: **B-A**.") < section.index("Maximum likelihood gives **B-D**")   # B-A first
+    assert "amendment (7) puts the more conservative category first" in section
+    assert n400.B_READINGS["B-A"] in section and n400.B_READINGS["B-D"] in section
+    unusable = n400.to_markdown({**found, "bayes": {"usable": False, "category": "B-A",
+                                                    "category_reported_first": "B-D", "Delta": delta}}, "title")
+    assert "Category: **B-D**." in unusable
+    assert "did not meet the convergence criteria of amendment (10) and is not used" in unusable
+
+
 def test_the_readings_that_the_plan_fixes():
     def row(low, high):
         return {"estimate": (low + high) / 2, "se": 1.0, "z": 0.0, "low": low, "high": high}
@@ -679,6 +733,9 @@ def test_the_readings_that_the_plan_fixes():
     assert n400.reading_of_drop(none, "structural").startswith("No detectable change")
     assert "does not foresee" in n400.reading_of_drop(down, "structural")
     assert n400.reading_of_drop(None, "syntactic").startswith("Too few")
+    assert set(n400.B_READINGS) == {*da.CATEGORIES["B"], n400.NOT_DETERMINED}
+    assert n400.B_READINGS["B-D"].startswith("Order-weighted") and n400.B_READINGS["B-A"].startswith("One number")
+    assert n400.p_text(5.1e-5) == "< 0.0001" and n400.p_text(0.0526) == "0.0526"
 
 
 @pytest.mark.slow

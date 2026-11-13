@@ -86,6 +86,8 @@ n400:
 	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/fit_n400.py gpt2 --recorded --jobs 4
 
 # The Bayesian re-estimation of the model of decomposition B (environment
-# with the stats extra only).
+# with the stats extra only), after `make n400`; the report of `make n400`
+# is then rebuilt so that it states which category comes first.
 bayes:
 	$(PYTHON) scripts/fit_bayes.py gpt2 --recorded
+	$(PYTHON) scripts/fit_n400.py gpt2 --report-only
