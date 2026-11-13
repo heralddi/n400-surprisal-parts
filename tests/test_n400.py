@@ -263,6 +263,74 @@ def test_the_sentence_bootstrap_is_reproducible_and_independent_of_the_processes
     assert found["n_boot"] == 4 and found["seed"] == 7
 
 
+def test_a_warm_start_that_does_not_converge_is_fitted_again_from_the_defaults(under_a, monkeypatch):
+    frame = n400.assemble(under_a.trials, under_a.targets)
+    original = lmm.LinearMixedModel.fit
+    calls = []
+
+    def warm_fails(self, theta0=None, **kwargs):
+        fit = original(self, theta0=theta0, **kwargs)
+        calls.append("cold" if theta0 is None else "warm")
+        if theta0 is not None:
+            fit.converged = False
+        return fit
+
+    monkeypatch.setattr(lmm.LinearMixedModel, "fit", warm_fails)
+    base = n400.fit_model(frame, [], [])
+    assert calls == ["cold"] and "refit" not in base.messages and not n400.record(base)["refitted"]
+    fit = n400.fit_model(frame, ["S_full"], ["S_full"], start=base)
+    assert calls == ["cold", "warm", "cold"]
+    assert fit.converged and n400.record(fit)["refitted"]
+
+
+def test_no_category_is_read_from_a_fit_that_does_not_converge(under_b, monkeypatch):
+    frame = n400.assemble(under_b.trials, under_b.targets, under_b.parts, under_b.labels)
+    original = lmm.LinearMixedModel.fit
+
+    def never(self, theta0=None, **kwargs):
+        fit = original(self, theta0=theta0, **kwargs)
+        fit.converged = False
+        return fit
+
+    monkeypatch.setattr(lmm.LinearMixedModel, "fit", never)
+    b = n400.context_model(frame)
+    assert b["category"] == n400.NOT_DETERMINED and not b["converged"]
+    assert not b["refitted"]                                   # it started from the defaults: nothing to refit
+    assert n400.context_model(frame, start=n400.fit_model(frame, [], []))["refitted"]
+    assert not b["shared_coefficient_test"]["converged"]
+    a4 = n400.component_model(frame, start=n400.fit_model(frame, [], []))
+    assert a4["category"] == n400.NOT_DETERMINED
+    a5 = n400.direct_model(frame)
+    assert not a5["tests"]["syntactic"]["converged"] and not a5["tests"]["semantic"]["converged"]
+    control = n400.positive_control(under_b.trials.assign(N400=under_b.trials["N400"]), under_b.control)
+    assert not any(row["converged"] for row in control.values())
+    flagged = n400.not_converged({"A": {"A4": a4, "A5": a5}, "B": b})
+    assert flagged == ["A/A4", "A/A5", "A/A5/tests/syntactic", "A/A5/tests/semantic", "B",
+                       "B/shared_coefficient_test"]
+
+
+def test_bootstrap_replicates_whose_fits_do_not_converge_are_left_out(under_a, monkeypatch):
+    every = n400.bootstrap_replicates(under_a.trials, under_a.targets, [0, 1, 2, 3], 7)
+    assert all(row["converged"] for row in every)
+    original = n400.single_models
+    calls = {"n": 0}
+
+    def second_fails(frame, drop=(), response="N400"):
+        found, base = original(frame, drop=drop, response=response)
+        calls["n"] += 1
+        if calls["n"] == 2:
+            found["A2"]["converged"] = False
+        return found, base
+
+    monkeypatch.setattr(n400, "single_models", second_fails)
+    found = n400.bootstrap_drops(under_a.trials, under_a.targets, n_boot=4, seed=7)
+    assert found["n_used"] == 3 and found["n_left_out"] == 1
+    kept = [row["drop_A1_A3"] for row in every if row["rep"] != 1]
+    assert found["drop_A1_A3"]["low"] == pytest.approx(np.percentile(kept, 2.5))
+    assert found["drop_A1_A3"]["high"] == pytest.approx(np.percentile(kept, 97.5))
+    assert n400.not_converged({"bootstrap": found}) == ["bootstrap (1 of 4 replicates left out)"]
+
+
 # --- decomposition B ------------------------------------------------------------
 
 def test_context_model_recovers_a_scenario_without_an_order_effect(blind, under_b):
@@ -312,11 +380,12 @@ def test_positive_control_and_the_whole_analysis_with_its_report(under_b):
     assert found["A"]["bootstrap"]["n_boot"] == 2 and "A5" in found["A"]
     assert found["B"]["category"] in da.CATEGORIES["B"]
     found = json.loads(json.dumps(found))                      # everything can be written as JSON
-    found["networks"] = {"n": 18, "b_min": -0.28, "b_max": -0.2, "z_min": -7.2, "z_max": -5.0, "chi2_min": 24.9,
-                         "chi2_max": 51.0}
+    found["networks"] = {"n": 2, "epoch": 9, "fits": [{"network": "SRN 1", "b": -0.2338, "z": -5.61, "chi2": 32.9},
+                                                      {"network": "GRU 2", "b": -0.2787, "z": -6.93, "chi2": 51.0}]}
     report = n400.to_markdown(found, "N400 models: toy")
     for expected in ("## Decomposition A", "## Decomposition B", "## Positive control", "| A3 |", "Delta = I_order",
-                     "| syntactic predictors |", "18 fully trained networks", "300 bag and 500 control draws"):
+                     "| syntactic predictors |", "the 2 fully trained networks", "| GRU 2 | -0.2787 | -6.93 | 51.00 |",
+                     "300 bag and 500 control draws", n400.reading_of_a4(found["A"]["A4"])):
         assert expected in report
     assert "## Robustness" not in report and "## Held-out prediction" not in report
     assert n400.not_converged(found) == [] and "Every fit converged." in report
@@ -523,29 +592,100 @@ def script():
     return module
 
 
-def test_the_script_refuses_scores_of_the_first_design_and_results_folder_for_simulations(capsys):
+def test_the_script_keeps_simulations_out_of_results_and_lists_the_networks(capsys):
     module = script()
-    assert module.check_depth({"m_bag": 300, "m_ctrl": 500}, simulate=False) is None
-    assert module.check_depth({"m_bag": 50, "m_ctrl": 20}, simulate=True) is None
-    assert "extended design" in module.check_depth({"m_bag": 50, "m_ctrl": 20}, simulate=False)
-    assert "extended design" in module.check_depth({"m_bag": 300, "m_ctrl": 20}, simulate=False)
+    results = repo_root() / "results"
+    assert module.inside(results, results) and module.inside(results / "sub" / "folder", results)
+    assert not module.inside(repo_root() / "docs", results)
     assert module.main(["gpt2", "--simulate", "B-1"]) == 1
     assert "--out" in capsys.readouterr().err
-    assert module.main(["gpt2", "--simulate", "B-1", "--out", str(repo_root() / "results")]) == 1
+    for folder in (results, results / "simulated"):
+        assert module.main(["gpt2", "--simulate", "B-1", "--out", str(folder)]) == 1
+    assert not (results / "simulated").exists()
     for arguments in (["gpt2"], ["gpt2", "--recorded", "--simulate", "B-1"]):   # the response has to be named, once
         with pytest.raises(SystemExit):
             module.main(arguments)
     capsys.readouterr()
-    assert module.reliabilities("gpt2", {"m_bag": 1, "m_ctrl": 1}, repo_root() / "results") is None
-    found = module.reliabilities("gpt2", {"m_bag": 50, "m_ctrl": 20}, repo_root() / "results")
-    assert found == {"I_bag": pytest.approx(0.8525, abs=1e-3), "I_order": pytest.approx(0.9439, abs=1e-3)}
-    assert module.network_range(repo_root() / "results")["n"] == 18
+    networks = module.network_fits(results)
+    assert networks["n"] == 18 and networks["epoch"] == 9 and len({fit["network"] for fit in networks["fits"]}) == 18
+    assert all(-0.3 < fit["b"] < -0.19 and fit["z"] < -4.9 for fit in networks["fits"])
+
+
+def test_the_recorded_n400_is_loaded_only_with_the_extended_design_and_its_quality_control(monkeypatch):
+    first = n400.quality_control("gpt2", {"m_bag": 50, "m_ctrl": 20})
+    assert first["reliability"] == {"I_bag": pytest.approx(0.8525, abs=1e-4), "I_order": pytest.approx(0.9439, abs=1e-4)}
+    assert first["means_positive"] == {"I_bag": True, "I_order": True}
+    assert first["file"] == "results/qc/gpt2_m50_20.json"
+    assert n400.quality_control("gpt2", {"m_bag": 1, "m_ctrl": 1}) is None
+    assert n400.quality_control("gpt2", {"m_bag": 300, "m_ctrl": 500})["reliability"]["I_bag"] < 0.98
+
+    def no_trials(*args, **kwargs):
+        raise AssertionError("the trials were read")
+
+    real = score.read_parts
+    monkeypatch.setattr(n400, "read_trials", no_trials)            # every refusal comes before the trials are read
+    monkeypatch.setattr(n400.score, "read_parts", lambda slug, corrected=True: real(slug, corrected, m_bag=50,
+                                                                                      m_ctrl=20))
+    with pytest.raises(ValueError, match="extended design"):
+        n400.load("gpt2", blind=False)
+    monkeypatch.setattr(n400.score, "read_parts", real)
+    monkeypatch.setattr(n400, "quality_control", lambda slug, used, results=None: None)
+    with pytest.raises(FileNotFoundError, match="run_qc.py"):
+        n400.load("gpt2", blind=False)
+
+
+def test_a_model_whose_parts_are_not_reliably_positive_is_left_out_of_decomposition_b(under_b):
+    checked = {"file": "results/qc/toy.json", "reliability": {"I_bag": 0.99, "I_order": 0.99},
+               "means_positive": {"I_bag": True, "I_order": False}}
+    inputs = n400.Inputs(under_b.trials, under_b.targets, under_b.parts, under_b.labels, under_b.control,
+                         {**under_b.source, "quality_control": checked})
+    reason = n400.decomposition_b_excluded(inputs)
+    assert "mean I_order" in reason and "section 5" in reason
+    found = n400.analyse(inputs, n_boot=0)
+    assert found["B"] == {"excluded": reason} and found["A"]["A4"]["category"] in da.CATEGORIES["A"]
+    variants = n400.robustness(inputs, under_b.targets, under_b.parts, under_b.parts, decomposition_b=False)
+    assert list(variants) == ["R1", "R2", "R4", "R5_dependency", "R5_constituency"]
+    assert not any("B" in row for row in variants.values())
+    found = json.loads(json.dumps({**found, "robustness": variants}))
+    report = n400.to_markdown(found, "title")
+    assert f"Not analysed: {reason}." in report and f"| main | {len(under_b.trials)} |" in report and "excluded | |" in report
+    usable = {**checked, "means_positive": {"I_bag": True, "I_order": True}}
+    with_qc = n400.Inputs(*[getattr(under_b, name) for name in ("trials", "targets", "parts", "labels", "control")],
+                          {**under_b.source, "quality_control": usable})
+    assert n400.decomposition_b_excluded(with_qc) is None
+    assert n400.analyse(with_qc, n_boot=0)["B"]["reliability"]["I_bag"] == 0.99       # read from the quality control
+
+
+def test_the_readings_that_the_plan_fixes():
+    def row(low, high):
+        return {"estimate": (low + high) / 2, "se": 1.0, "z": 0.0, "low": low, "high": high}
+
+    up, down, none = row(0.1, 0.5), row(-0.5, -0.1), row(-0.2, 0.2)
+    a4 = {"category": "A-i", "slopes": {"S_syntax": down, "S_semantic": none, "S_resid": down},
+          "contrasts": {"syntax_minus_resid": none, "semantic_minus_resid": none}}
+    assert n400.reading_of_a4(a4).startswith("No detectable difference between the parts")
+    assert "not evidence that the parts count alike" in n400.reading_of_a4(a4)
+    a4 |= {"category": "A-ii", "contrasts": {"syntax_minus_resid": down, "semantic_minus_resid": none}}
+    assert n400.reading_of_a4(a4) == "Structure-weighted: the syntactic part reliably counts more per bit than the residual."
+    a4 |= {"category": "A-iii", "slopes": {"S_syntax": down, "S_semantic": down, "S_resid": none}}
+    assert n400.reading_of_a4(a4) == ("Structure-only: the interval of the residual's slope contains zero, and the "
+                                      "slope of the syntactic part and of the semantic part is reliably negative.")
+    a4 |= {"category": "A-iv", "contrasts": {"syntax_minus_resid": none, "semantic_minus_resid": up}}
+    assert n400.reading_of_a4(a4) == ("Inconclusive: no other row of the table applies. Direction: the semantic "
+                                      "part reliably counts less per bit than the residual.")
+    assert n400.reading_of_a4({**a4, "category": n400.NOT_DETERMINED}).startswith("No category")
+    assert n400.reading_of_drop(up, "syntactic") == "Removing the syntactic part weakens the surprisal effect."
+    assert n400.reading_of_drop(none, "structural").startswith("No detectable change")
+    assert "does not foresee" in n400.reading_of_drop(down, "structural")
+    assert n400.reading_of_drop(None, "syntactic").startswith("Too few")
 
 
 @pytest.mark.slow
 def test_blind_inputs_of_the_real_design_match_the_committed_components(raw):
     inputs = n400.load("gpt2", raw=raw)                      # blind unless asked otherwise
     assert inputs.trials["N400"].isna().all() and len(inputs.trials) == 32_033
+    assert inputs.source["quality_control"]["file"] == "results/qc/gpt2_m300_500.json"
+    assert n400.decomposition_b_excluded(inputs) is None
     assert len(inputs.targets) == 1_487 and list(inputs.control.columns) == ["item", *n400.CONTROL_VARIANTS]
     frame = n400.assemble(inputs.trials, inputs.targets, inputs.parts, inputs.labels)
     stored, _ = da.load_frame("A", raw=raw)

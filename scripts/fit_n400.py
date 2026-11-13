@@ -16,10 +16,13 @@ With --simulate the recorded N400 is never read into a model, which shows
 what the code reports when the truth is known. Simulated results do not go
 into results/: --out is required and the file names say what they are.
 
-The context decomposition needs the scores of the extended design (300 bag
-and 500 control draws per target) and their quality control
-(scripts/run_qc.py); without them the script stops, unless the response is
-simulated.
+With --recorded the scores must come from the extended design (300 bag and
+500 control draws per target) and their quality control (scripts/run_qc.py)
+must have been run; otherwise the script stops before the EEG table is read.
+A model whose mean I_bag or I_order is not reliably positive in the quality
+control is excluded from the inference of decomposition B (section 5 of the
+plan): only decomposition A, the positive control, the variants without B
+and the held-out comparison without I_bag and I_order are then computed.
 """
 
 from __future__ import annotations
@@ -39,32 +42,19 @@ from n400parts.fetch import repo_root
 SCENARIOS = ["A-1", "A-2", "A-3", "B-1", "B-2", "B-3", "null"]
 
 
-def check_depth(used: dict, simulate: bool) -> str | None:
-    """Why the scores cannot be analysed, or None when they can."""
-    need = (features.BRIDGE_MIN_BAG_DRAWS, features.BRIDGE_MIN_CTRL_DRAWS)
-    if simulate or (used["m_bag"] >= need[0] and used["m_ctrl"] >= need[1]):
-        return None
-    return (f"the scores hold {used['m_bag']} bag and {used['m_ctrl']} control draws per target; the N400 models "
-            f"need the extended design ({need[0]} and {need[1]}). Score it first (docs/laptop.md).")
+def inside(path: Path, folder: Path) -> bool:
+    """Whether path is folder or lies under it."""
+    path, folder = path.resolve(), folder.resolve()
+    return path == folder or folder in path.parents
 
 
-def reliabilities(slug: str, used: dict, results: Path) -> dict | None:
-    """Split-half reliability of I_bag and I_order from the quality control of these scores, if it was run."""
-    path = results / "qc" / f"{slug}_m{used['m_bag']}_{used['m_ctrl']}.json"
-    if not path.is_file():
-        return None
-    found = json.loads(path.read_text(encoding="utf-8"))["reliability"]
-    return {name: float(found[name]["reliability"]) for name in ("I_bag", "I_order")}
-
-
-def network_range(results: Path) -> dict:
-    """Slope per SD, z and chi-squared of the fully trained networks of the reproduction."""
+def network_fits(results: Path) -> dict:
+    """Slope per SD, z and chi-squared of each fully trained network of the reproduction, for the positive control."""
     table = pd.read_csv(results / "af2019_reproduction.tsv", sep="\t")
     last = table[table["epoch"] == table["epoch"].max()]
-    out = {"n": int(len(last))}
-    for column, name in (("b_rep", "b"), ("z_rep", "z"), ("chi2_rep", "chi2")):
-        out[f"{name}_min"], out[f"{name}_max"] = float(last[column].min()), float(last[column].max())
-    return out
+    fits = [{"network": f"{row.rnntype} {int(row.rep)}", "b": float(row.b_rep), "z": float(row.z_rep),
+             "chi2": float(row.chi2_rep)} for row in last.itertuples()]
+    return {"n": len(fits), "epoch": int(last["epoch"].iloc[0]), "fits": fits}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -83,8 +73,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     results_dir = repo_root() / "results"
     out = args.out or results_dir
-    if args.simulate and (args.out is None or out.resolve() == results_dir.resolve()):
-        print("error: --simulate needs --out with a folder other than results/", file=sys.stderr)
+    if args.simulate and (args.out is None or inside(out, results_dir)):
+        print("error: --simulate needs --out with a folder outside results/", file=sys.stderr)
         return 1
 
     started = time.time()
@@ -93,27 +83,21 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, FileNotFoundError, lists.DecisionError, features.FeatureError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
-    used = inputs.source["draws_used"]
-    problem = check_depth(used, bool(args.simulate))
-    if problem:
-        print(f"error: {problem}", file=sys.stderr)
-        return 1
-    reliability = reliabilities(args.slug, used, results_dir)
-    if reliability is None and not args.simulate:
-        print("error: no quality control for these scores; run scripts/run_qc.py first", file=sys.stderr)
-        return 1
     if args.simulate:
         frame = n400.assemble(inputs.trials, inputs.targets, inputs.parts, inputs.labels)
         response = n400.simulated_response(frame, args.simulate, da.reference_effects(), args.seed)
         inputs.trials = inputs.trials.assign(N400=response)
 
-    results = n400.analyse(inputs, n_boot=args.n_boot, jobs=args.jobs, reliabilities=reliability)
-    results["networks"] = network_range(results_dir)
+    results = n400.analyse(inputs, n_boot=args.n_boot, jobs=args.jobs)
+    results["networks"] = network_fits(results_dir)
+    with_b = "excluded" not in results["B"]
     if not args.main_only:
         uncorrected = n400.load(args.slug, corrected=False)
         results["robustness"] = n400.robustness(inputs, uncorrected.targets, uncorrected.parts,
-                                                n400.parts_without_original(args.slug))
-        results["held_out"] = n400.held_out_comparisons(inputs.trials, inputs.targets, inputs.parts)
+                                                n400.parts_without_original(args.slug), decomposition_b=with_b)
+        results["held_out"] = n400.held_out_comparisons(
+            inputs.trials, inputs.targets, inputs.parts,
+            extra=n400.HELD_OUT_EXTRA if with_b else ("S_syntax", "S_semantic"))
     stem, title = f"n400_{args.slug}", f"N400 models: {args.slug}"
     if args.simulate:
         results["simulated"] = {"scenario": args.simulate, "seed": args.seed}
@@ -124,10 +108,13 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(results, fh, indent=2)
         fh.write("\n")
     (out / f"{stem}.md").write_text(n400.to_markdown(results, title), encoding="utf-8")
-    print(f"{args.slug}: decomposition A {results['A']['A4']['category']}, decomposition B "
-          f"{results['B']['category']} (Delta {results['B']['Delta']['estimate']:+.4f}, 95% interval "
-          f"[{results['B']['Delta']['low']:+.4f}, {results['B']['Delta']['high']:+.4f}]); wrote {stem}.json and "
-          f"{stem}.md ({time.time() - started:.0f} s)")
+    b = results["B"]
+    summary_b = ("excluded" if not with_b else f"{b['category']} (Delta {b['Delta']['estimate']:+.4f}, 95% interval "
+                 f"[{b['Delta']['low']:+.4f}, {b['Delta']['high']:+.4f}])")
+    flagged = n400.not_converged(results)
+    print(f"{args.slug}: decomposition A {results['A']['A4']['category']}, decomposition B {summary_b}; "
+          f"{'every fit converged' if not flagged else str(len(flagged)) + ' places with fits that did not converge'}"
+          f"; wrote {stem}.json and {stem}.md ({time.time() - started:.0f} s)")
     return 0
 
 

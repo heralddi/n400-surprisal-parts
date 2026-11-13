@@ -16,7 +16,7 @@ INVENTED = ["The red kite circled, then landed.", "Alice saw the kite.", "I'll w
 ANALYSABLE = [102, 103, 203, 302, 303, 304]  # red, kite, the, wait, by, the
 HEADER = [
     "Closed-class labels for the analysable word types, keyed by type id.",
-    "Status: proposed labels (2026-11-09), to be reviewed by the author. `make review-lists` writes",
+    "Status: proposed labels (2026-11-09), to be reviewed. `make review-lists` writes",
     "  the review file (not committed) with the words behind the ids; edit the labels there and",
     "  run `python scripts/make_review_lists.py --apply` to write them back here.",
     "label: closed or open.",
@@ -74,7 +74,7 @@ def test_review_round_trip_writes_the_decisions_back_and_records_the_review(scri
                           dtype=str)
     assert set(initial["word"]) == {"The", "Alice", "I'll"} and (initial["keep_case"] == "0").all()
 
-    # the reviewer changes two labels and one case decision, then applies
+    # the review changes two labels and one case decision, which are then applied
     review.loc[review["word"].isin(["the", "by"]), "label"] = "closed"
     review.to_csv(out / "closed_class_review.tsv", sep="\t", index=False)
     initial.loc[initial["word"] == "Alice", "keep_case"] = "1"

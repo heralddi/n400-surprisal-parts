@@ -95,6 +95,7 @@ the design analysis (simulated_response).
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
@@ -107,6 +108,7 @@ from scipy import stats
 
 from . import data, decompose, design, features, lists, lmm, score, wordprob
 from . import design_analysis as da
+from .fetch import repo_root
 
 Z95 = da.Z95
 SINGLE = da.SURPRISAL_MODELS
@@ -118,6 +120,8 @@ SYNTACTIC = features.SYNTACTIC
 SEMANTIC = features.SEMANTIC
 
 N_BOOT = 200
+NOT_DETERMINED = "not determined"  # the category of a model whose fit did not converge (amendment (10))
+MIN_DRAWS = (features.BRIDGE_MIN_BAG_DRAWS, features.BRIDGE_MIN_CTRL_DRAWS)  # the extended design, amendment (2)
 BOOT_SEED = 20261110
 ITEM_STRIDE = 100_000  # a bootstrap copy's item label is copy * ITEM_STRIDE + item
 RELIABILITY_TARGET = 0.98
@@ -169,18 +173,52 @@ def full_pass(draws: pd.DataFrame, cond: str, corrected: bool) -> pd.Series:
     return pd.Series(np.asarray(bits, dtype=float), index=rows["item"].to_numpy(), name="S_full").sort_index()
 
 
+def quality_control(slug: str, used: Mapping[str, int], results: Path | None = None) -> dict | None:
+    """What the models need from the quality control of a model's scores (scripts/run_qc.py), or None if it was not run.
+
+    The split-half reliabilities of I_bag and I_order (amendment (2)) and
+    whether mean I_bag and mean I_order are reliably positive (section 5: a
+    model that fails is excluded from the inference of decomposition B).
+    """
+    results = repo_root() / "results" if results is None else results
+    path = results / "qc" / f"{slug}_m{used['m_bag']}_{used['m_ctrl']}.json"
+    if not path.is_file():
+        return None
+    found = json.loads(path.read_text(encoding="utf-8"))
+    return {"file": f"results/qc/{path.name}",
+            "reliability": {name: float(found["reliability"][name]["reliability"]) for name in ("I_bag", "I_order")},
+            "means_positive": {name: bool(found["means_positive"][name]) for name in ("I_bag", "I_order")}}
+
+
+def read_trials(raw: Path | None = None, blind: bool = True) -> pd.DataFrame:
+    """The analysable trials (TRIAL_COLUMNS); with blind=True the N400 column is emptied at once."""
+    trials = data.prepare_eeg(raw=raw)[TRIAL_COLUMNS].reset_index(drop=True)
+    if blind:
+        trials["N400"] = np.nan
+    return trials
+
+
 def load(slug: str = "gpt2", raw: Path | None = None, corrected: bool = True, blind: bool = True) -> Inputs:
     """The trials, the targets with their predictors and the context parts of a scored model.
 
     Unless blind=False is asked for, the recorded N400 is not kept: the
     column is empty and has to be filled with a simulated response before
-    anything can be fitted.
+    anything can be fitted. With blind=False the scores must come from the
+    extended design and their quality control must have been run; both are
+    checked before the EEG table is read.
     """
-    trials = data.prepare_eeg(raw=raw)[TRIAL_COLUMNS].reset_index(drop=True)
-    if blind:
-        trials["N400"] = np.nan
-    predictors, annotation = features.read_predictors(raw)
     parts, manifest = score.read_parts(slug, corrected=corrected)
+    used = dict(manifest["used_draws"])
+    checked = quality_control(slug, used)
+    if not blind:
+        if used["m_bag"] < MIN_DRAWS[0] or used["m_ctrl"] < MIN_DRAWS[1]:
+            raise ValueError(f"the scores of {slug} hold {used['m_bag']} bag and {used['m_ctrl']} control draws per "
+                             f"target; the N400 models need the extended design ({MIN_DRAWS[0]} and "
+                             f"{MIN_DRAWS[1]}). Score it first (docs/laptop.md).")
+        if checked is None:
+            raise FileNotFoundError(f"no quality control for the scores of {slug}; run scripts/run_qc.py {slug} first")
+    trials = read_trials(raw, blind)
+    predictors, annotation = features.read_predictors(raw)
     draws, _ = score.read_scores(slug)
     targets = features.attach_response(predictors, parts.set_index("item")["S_full"])
     labels = lists.analysable_labels(raw).reindex(targets["item"])
@@ -190,8 +228,9 @@ def load(slug: str = "gpt2", raw: Path | None = None, corrected: bool = True, bl
                             for name, (cond, flag) in CONTROL_VARIANTS.items()})
     control.insert(0, "item", targets["item"].to_numpy())
     source = {"model": slug, "revision": manifest.get("revision"), "scores_sha256": manifest["output"]["sha256"],
-              "draws_used": dict(manifest["used_draws"]), "corrected": bool(corrected),
-              "annotation_sha256": annotation["files"][features.FEATURES_FILE]["sha256"]}
+              "draws_used": used, "corrected": bool(corrected),
+              "annotation_sha256": annotation["files"][features.FEATURES_FILE]["sha256"],
+              "quality_control": checked}
     return Inputs(trials, targets, parts[["item", *PARTS_B]], labels, control.reset_index(drop=True), source)
 
 
@@ -250,14 +289,32 @@ def terms(predictors: Sequence[str], slopes: Sequence[str], extra: Sequence[str]
     return fixed, random
 
 
+def fit_with_refit(model: lmm.LinearMixedModel, start: lmm.LMMFit | Mapping[str, float] | None = None) -> lmm.LMMFit:
+    """Fit a model, from the values of an earlier fit if start is given (amendment (10)).
+
+    A warm-started fit that does not converge is fitted again from the
+    engine's default starting values; of the two, a converged fit is kept
+    before one that did not converge, and then the lower deviance. The kept
+    fit's messages say when this happened.
+    """
+    if start is None:
+        return model.fit()
+    warm = model.fit(theta0=lmm.warm_start(model.term_names, start, default=0.05))
+    if warm.converged:
+        return warm
+    cold = model.fit()
+    kept = min((warm, cold), key=lambda fit: (not fit.converged, fit.deviance))
+    kept.messages["refit"] = "the warm-started fit did not converge; fitted again from the default starting values"
+    return kept
+
+
 def fit_model(frame: pd.DataFrame, predictors: Sequence[str], slopes: Sequence[str], extra: Sequence[str] = (),
               drop: Sequence[str] = (), response: str = "N400",
               start: lmm.LMMFit | Mapping[str, float] | None = None) -> lmm.LMMFit:
     """Fit one model; start gives starting values for the variance parameters it shares with an earlier fit."""
     fixed, random = terms(predictors, slopes, extra, drop)
     model = lmm.LinearMixedModel.from_design(lmm.build_design(frame, response, fixed, random))
-    theta0 = None if start is None else lmm.warm_start(model.term_names, start, default=0.05)
-    return model.fit(theta0=theta0)
+    return fit_with_refit(model, start)
 
 
 def linear(fit: lmm.LMMFit, weights: Mapping[str, float]) -> dict:
@@ -286,8 +343,10 @@ def ratio(fit: lmm.LMMFit, numerator: str, denominator: str) -> dict:
 
 
 def likelihood_ratio(reduced: lmm.LMMFit, full: lmm.LMMFit, df: int) -> dict:
+    """The likelihood-ratio test of a reduced model against the full one; converged is true when both fits converged."""
     chi2 = float(reduced.deviance - full.deviance)
-    return {"chi2": chi2, "df": int(df), "p": float(stats.chi2.sf(max(chi2, 0.0), df))}
+    return {"chi2": chi2, "df": int(df), "p": float(stats.chi2.sf(max(chi2, 0.0), df)),
+            "converged": bool(reduced.converged and full.converged)}
 
 
 def holm(p_values: Mapping[str, float]) -> dict[str, float]:
@@ -303,7 +362,7 @@ def holm(p_values: Mapping[str, float]) -> dict[str, float]:
 def record(fit: lmm.LMMFit) -> dict:
     """What is kept of every fit besides its estimates."""
     return {"deviance": float(fit.deviance), "sigma2": float(fit.sigma2), "nobs": int(fit.nobs),
-            "converged": bool(fit.converged), "sd": fit.sd}
+            "converged": bool(fit.converged), "refitted": "refit" in fit.messages, "sd": fit.sd}
 
 
 def excludes_zero(row: Mapping[str, float]) -> bool:
@@ -336,7 +395,7 @@ def component_model(frame: pd.DataFrame, drop: Sequence[str] = (), response: str
     category = da.classify("A", {k: v["estimate"] for k, v in rows.items()}, {k: v["se"] for k, v in rows.items()})
     return {"slopes": {name: rows[name] for name in COMPONENTS_A},
             "contrasts": {name: rows[name] for name in da.CONTRASTS["A"]},
-            "category": str(category), **record(fit)}
+            "category": str(category) if fit.converged else NOT_DETERMINED, **record(fit)}
 
 
 def direct_model(frame: pd.DataFrame, drop: Sequence[str] = (), response: str = "N400",
@@ -385,8 +444,10 @@ def bootstrap_replicates(trials: pd.DataFrame, targets: pd.DataFrame, reps: Sequ
         new_trials, new_targets = resample(trials, targets, drawn)
         frame = assemble(new_trials, new_targets)
         found, _ = single_models(frame, response=response)
+        converged = found["baseline"]["converged"] and all(found[label]["converged"] for label in SINGLE)
         records.append({"rep": int(rep), **{label: found[label]["chi2"] for label in SINGLE},
-                        "drop_A1_A2": found["drop_A1_A2"], "drop_A1_A3": found["drop_A1_A3"]})
+                        "drop_A1_A2": found["drop_A1_A2"], "drop_A1_A3": found["drop_A1_A3"],
+                        "converged": bool(converged)})
     return records
 
 
@@ -408,11 +469,20 @@ def spread(function: Callable[..., list[dict]], n: int, jobs: int, *args) -> lis
 
 def bootstrap_drops(trials: pd.DataFrame, targets: pd.DataFrame, n_boot: int = N_BOOT, seed: int = BOOT_SEED,
                     jobs: int = 1, response: str = "N400") -> dict:
-    """Percentile 95% intervals of the chi-squared drops A1 - A2 and A1 - A3 over the sentence bootstrap."""
+    """Percentile 95% intervals of the chi-squared drops A1 - A2 and A1 - A3 over the sentence bootstrap.
+
+    A replicate in which one of the four fits did not converge is left out
+    of the intervals and counted (amendment (10)).
+    """
     records = pd.DataFrame(spread(bootstrap_replicates, n_boot, jobs, trials, targets, seed, response))
-    out: dict = {"n_boot": int(n_boot), "seed": int(seed)}
+    used = records[records["converged"]]
+    out: dict = {"n_boot": int(n_boot), "seed": int(seed), "n_used": int(len(used)),
+                 "n_left_out": int(len(records) - len(used))}
     for name in ("drop_A1_A2", "drop_A1_A3"):
-        values = records[name].to_numpy(dtype=float)
+        values = used[name].to_numpy(dtype=float)
+        if len(values) < 2:
+            out[name] = None
+            continue
         low, high = np.percentile(values, [2.5, 97.5])
         out[name] = {"low": float(low), "high": float(high), "mean": float(values.mean()),
                      "sd": float(values.std(ddof=1)), "share_positive": float((values > 0).mean())}
@@ -453,7 +523,7 @@ def context_model(frame: pd.DataFrame, drop: Sequence[str] = (), response: str =
         "shared_coefficient_test": likelihood_ratio(shared, full, 1),
         "rho": ratio(full, "I_order", "I_bag") if excludes_zero(slopes["I_bag"]) else None,
         "category": str(da.category_b(slopes["I_order"]["estimate"], slopes["I_order"]["se"],
-                                      delta["estimate"], delta["se"])),
+                                      delta["estimate"], delta["se"])) if full.converged else NOT_DETERMINED,
         "part_sd_bits": {name: float(np.std(frame[name].to_numpy(), ddof=1)) for name in PARTS_B},
         **record(full),
     }
@@ -519,24 +589,32 @@ def variant_models(trials: pd.DataFrame, targets: pd.DataFrame | None, parts: pd
 
 
 def robustness(inputs: Inputs, uncorrected_targets: pd.DataFrame, uncorrected_parts: pd.DataFrame,
-               without_original: pd.DataFrame, response: str = "N400") -> dict:
+               without_original: pd.DataFrame, response: str = "N400", decomposition_b: bool = True) -> dict:
     """R1 to R5 for the trials of inputs.
 
     uncorrected_targets and uncorrected_parts are the targets and context
     parts from the uncorrected word probabilities (load(..., corrected=
-    False)); without_original is parts_without_original's table.
+    False)); without_original is parts_without_original's table. With
+    decomposition_b=False (a model excluded from the inference of
+    decomposition B) only the models of decomposition A are fitted.
     """
     trials, targets, parts, labels = inputs.trials, inputs.targets, inputs.parts, inputs.labels
+    use_parts, use_uncorrected = (parts, uncorrected_parts) if decomposition_b else (None, None)
     open_class = trials[trials["item"].isin(labels.index[labels == "open"])].reset_index(drop=True)
-    other_orders = trials[trials["item"].isin(without_original["item"])].reset_index(drop=True)
-    return {
-        "R1": variant_models(trials, uncorrected_targets, uncorrected_parts, labels, response=response),
-        "R2": variant_models(open_class, targets, parts, None, response=response),
-        "R3": variant_models(other_orders, None, without_original, labels, response=response, base_targets=targets),
-        "R4": variant_models(trials, targets, parts, labels, drop=("log_freq",), response=response),
+    out = {
+        "R1": variant_models(trials, uncorrected_targets, use_uncorrected, labels, response=response),
+        "R2": variant_models(open_class, targets, use_parts, None, response=response),
+    }
+    if decomposition_b:
+        other_orders = trials[trials["item"].isin(without_original["item"])].reset_index(drop=True)
+        out["R3"] = variant_models(other_orders, None, without_original, labels, response=response,
+                                   base_targets=targets)
+    out |= {
+        "R4": variant_models(trials, targets, use_parts, labels, drop=("log_freq",), response=response),
         "R5_dependency": variant_models(trials, targets, blocks=blocks_with(DEPENDENCY), response=response),
         "R5_constituency": variant_models(trials, targets, blocks=blocks_with(CONSTITUENCY), response=response),
     }
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -605,7 +683,7 @@ def sign_flip(differences, n_flips: int = N_FLIPS, seed: int | Sequence[int] = 0
 
 def held_out(trials: pd.DataFrame, targets: pd.DataFrame, parts: pd.DataFrame, n_folds: int = N_FOLDS,
              seed: int = FOLD_SEED, n_flips: int = N_FLIPS, response: str = "N400",
-             unit: Sequence[str] = ("subj_nr", "sent_nr")) -> dict:
+             unit: Sequence[str] = ("subj_nr", "sent_nr"), extra: Sequence[str] = HELD_OUT_EXTRA) -> dict:
     """Does a component improve the prediction of held-out trials beyond a flexible function of S_full?"""
     frame = assemble(trials, targets, parts)
     knots = spline_knots(targets["S_full"])
@@ -614,7 +692,7 @@ def held_out(trials: pd.DataFrame, targets: pd.DataFrame, parts: pd.DataFrame, n
     frame[SPLINE] = frame[SPLINE] / frame[SPLINE].std(ddof=1)
     fold = fold_of_trials(frame, n_folds, seed, unit)
     models = {"baseline": (SPLINE, ["S_full"])}
-    models |= {name: ([*SPLINE, name], ["S_full", name]) for name in HELD_OUT_EXTRA}
+    models |= {name: ([*SPLINE, name], ["S_full", name]) for name in extra}
     density = {name: np.empty(len(frame)) for name in models}
     previous: dict[str, lmm.LMMFit] = {}
     not_converged = 0
@@ -624,8 +702,7 @@ def held_out(trials: pd.DataFrame, targets: pd.DataFrame, parts: pd.DataFrame, n
             fixed, random = terms(predictors, slopes)
             known = lmm.build_design(train, response, fixed, random)
             model = lmm.LinearMixedModel.from_design(known)
-            start = previous.get(name, previous.get("baseline"))
-            fit = model.fit(theta0=None if start is None else lmm.warm_start(model.term_names, start, default=0.05))
+            fit = fit_with_refit(model, previous.get(name, previous.get("baseline")))
             previous[name] = fit
             not_converged += not fit.converged
             new = lmm.build_design(test, response, fixed, random)
@@ -636,7 +713,7 @@ def held_out(trials: pd.DataFrame, targets: pd.DataFrame, parts: pd.DataFrame, n
                  "n_fits": int(n_folds * len(models)), "n_not_converged": int(not_converged),
                  "baseline": {"log_density_per_trial": float(density["baseline"].mean())}}
     p_values = {}
-    for number, name in enumerate(HELD_OUT_EXTRA):
+    for number, name in enumerate(extra):
         gain = np.bincount(block, weights=density[name] - density["baseline"])
         p_values[name] = sign_flip(gain, n_flips, seed=[int(seed), number])
         out[name] = {"log_density_per_trial": float(density[name].mean()),
@@ -648,9 +725,14 @@ def held_out(trials: pd.DataFrame, targets: pd.DataFrame, parts: pd.DataFrame, n
 
 
 def held_out_comparisons(trials: pd.DataFrame, targets: pd.DataFrame, parts: pd.DataFrame,
-                         response: str = "N400", n_folds: int = N_FOLDS, n_flips: int = N_FLIPS) -> dict:
-    """held_out with participant x sentence blocks as the unit, and with whole sentences."""
-    return {name: held_out(trials, targets, parts, n_folds=n_folds, n_flips=n_flips, response=response, unit=unit)
+                         response: str = "N400", n_folds: int = N_FOLDS, n_flips: int = N_FLIPS,
+                         extra: Sequence[str] = HELD_OUT_EXTRA) -> dict:
+    """held_out with participant x sentence blocks as the unit, and with whole sentences.
+
+    The Holm correction runs over the tests of one unit (amendment (11)).
+    """
+    return {name: held_out(trials, targets, parts, n_folds=n_folds, n_flips=n_flips, response=response, unit=unit,
+                           extra=extra)
             for name, unit in HELD_OUT_UNITS.items()}
 
 
@@ -668,7 +750,8 @@ def positive_control(trials: pd.DataFrame, control: pd.DataFrame, response: str 
         sd = float(np.std(frame["surp"].to_numpy(), ddof=1))
         row = slope(fit, "surp")
         out[name] = {"sd_bits": sd, **row, "estimate_per_sd": row["estimate"] * sd,
-                     "chi2": float(base.deviance - fit.deviance), "converged": bool(fit.converged)}
+                     "chi2": float(base.deviance - fit.deviance),
+                     "converged": bool(fit.converged and base.converged)}   # the chi-squared needs both fits
     return out
 
 
@@ -676,17 +759,36 @@ def positive_control(trials: pd.DataFrame, control: pd.DataFrame, response: str 
 # Everything, and the report
 # ---------------------------------------------------------------------------
 
+def decomposition_b_excluded(inputs: Inputs) -> str | None:
+    """Why the model is excluded from the inference of decomposition B (section 5), or None."""
+    checked = inputs.source.get("quality_control")
+    if checked is None or all(checked["means_positive"].values()):
+        return None
+    failed = [name for name, positive in checked["means_positive"].items() if not positive]
+    return (f"the 95% interval of mean {' and of mean '.join(failed)} does not lie above zero "
+            f"({checked['file']}), so the model is excluded from the inference of decomposition B (section 5)")
+
+
 def analyse(inputs: Inputs, n_boot: int = N_BOOT, seed: int = BOOT_SEED, jobs: int = 1,
             reliabilities: Mapping[str, float] | None = None, response: str = "N400") -> dict:
-    """Decomposition A, decomposition B and the positive control for one scored model."""
+    """Decomposition A, decomposition B and the positive control for one scored model.
+
+    The reliabilities default to those of the quality control in the
+    inputs' source.
+    """
     frame = assemble(inputs.trials, inputs.targets, inputs.parts, inputs.labels)
+    checked = inputs.source.get("quality_control")
+    if reliabilities is None and checked is not None:
+        reliabilities = checked["reliability"]
+    excluded = decomposition_b_excluded(inputs)
     return {
         "source": inputs.source,
         "n_trials": int(len(inputs.trials)),
         "n_targets": int(len(inputs.targets)),
         "n_participants": int(inputs.trials["subj_nr"].nunique()),
         "A": decomposition_a(inputs.trials, inputs.targets, n_boot, seed, jobs, response=response),
-        "B": context_model(frame, response=response, reliabilities=reliabilities),
+        "B": ({"excluded": excluded} if excluded else
+              context_model(frame, response=response, reliabilities=reliabilities)),
         "positive_control": positive_control(inputs.trials, inputs.control, response=response),
     }
 
@@ -702,11 +804,54 @@ def not_converged(results: Mapping) -> list[str]:
             found.append(path)
         if node.get("n_not_converged"):
             found.append(f"{path} ({node['n_not_converged']} of {node['n_fits']} fits)")
+        if node.get("n_left_out"):
+            found.append(f"{path} ({node['n_left_out']} of {node['n_boot']} replicates left out)")
         for key, value in node.items():
             walk(value, f"{path}/{key}" if path else str(key))
 
     walk(results, "")
     return found
+
+
+def _sign(row: Mapping[str, float]) -> int:
+    return 1 if row["low"] > 0 else -1 if row["high"] < 0 else 0
+
+
+STRUCTURAL = {"S_syntax": ("syntax_minus_resid", "the syntactic part"),
+              "S_semantic": ("semantic_minus_resid", "the semantic part")}
+
+
+def reading_of_a4(a4: Mapping) -> str:
+    """The sentence that sections 6 and amendment (6) fix for the category of model A4."""
+    category, slopes, contrasts = a4["category"], a4["slopes"], a4["contrasts"]
+    if category == NOT_DETERMINED:
+        return "No category: the fit did not converge (amendment (10))."
+    if category == "A-i":
+        return ("No detectable difference between the parts: the slope of the residual is reliably negative and both "
+                "contrast intervals contain zero. This is not evidence that the parts count alike.")
+    if category == "A-ii":
+        parts = [label for name, (contrast, label) in STRUCTURAL.items()
+                 if _sign(slopes[name]) < 0 and _sign(contrasts[contrast]) < 0]
+        return f"Structure-weighted: {' and '.join(parts)} reliably counts more per bit than the residual."
+    if category == "A-iii":
+        parts = [label for name, (_, label) in STRUCTURAL.items() if _sign(slopes[name]) < 0]
+        return (f"Structure-only: the interval of the residual's slope contains zero, and the slope of "
+                f"{' and of '.join(parts)} is reliably negative.")
+    less = [label for name, (contrast, label) in STRUCTURAL.items() if _sign(contrasts[contrast]) > 0]
+    return "Inconclusive: no other row of the table applies." + (
+        f" Direction: {' and '.join(less)} reliably counts less per bit than the residual." if less else "")
+
+
+def reading_of_drop(interval: Mapping[str, float] | None, removed: str) -> str:
+    """The sentence that section 6 and amendment (6) fix for a change in chi-squared and its interval."""
+    if interval is None:
+        return "Too few usable bootstrap replicates for an interval."
+    if interval["low"] > 0:
+        return f"Removing the {removed} part weakens the surprisal effect."
+    if interval["high"] < 0:
+        return (f"The interval lies below zero, which the plan does not foresee: the surprisal term fits better "
+                f"without the {removed} part.")
+    return "No detectable change: the interval contains zero. This is not evidence that the part plays no role."
 
 
 def _row(name: str, row: Mapping[str, float]) -> str:
@@ -738,13 +883,15 @@ def to_markdown(results: Mapping, title: str) -> str:
         lines.append(f"| {label} | {row['predictor']} | {row['sd_bits']:.2f} | {row['estimate']:+.4f} | "
                      f"{row['se']:.4f} | {row['z']:+.2f} | [{row['low']:+.4f}, {row['high']:+.4f}] | "
                      f"{row['chi2']:.2f} |")
-    lines += ["", "| Change in chi-squared | Value | Sentence-bootstrap 95% interval |", "|---|---|---|"]
-    for name, label in (("drop_A1_A2", "A1 - A2 (syntactic part removed)"),
-                        ("drop_A1_A3", "A1 - A3 (syntactic and semantic parts removed)")):
-        interval = (f"[{a['bootstrap'][name]['low']:+.2f}, {a['bootstrap'][name]['high']:+.2f}]"
-                    if "bootstrap" in a else "not computed")
-        lines.append(f"| {label} | {a[name]:+.2f} | {interval} |")
-    lines += ["", f"A4, the components together. Category: **{a['A4']['category']}**.", "",
+    lines += ["", "| Change in chi-squared | Value | Sentence-bootstrap 95% interval | Reading |", "|---|---|---|---|"]
+    for name, label, removed in (("drop_A1_A2", "A1 - A2 (syntactic part removed)", "syntactic"),
+                                 ("drop_A1_A3", "A1 - A3 (syntactic and semantic parts removed)", "structural")):
+        boot = a.get("bootstrap", {}).get(name)
+        interval = ("not computed" if "bootstrap" not in a else "fewer than two usable replicates" if boot is None
+                    else f"[{boot['low']:+.2f}, {boot['high']:+.2f}]")
+        reading = reading_of_drop(boot, removed) if "bootstrap" in a else ""
+        lines.append(f"| {label} | {a[name]:+.2f} | {interval} | {reading} |")
+    lines += ["", f"A4, the components together. Category: **{a['A4']['category']}**. {reading_of_a4(a['A4'])}", "",
               "| Quantity | Estimate | SE | z | 95% interval |", "|---|---|---|---|---|"]
     lines += [_row(name, row) for name, row in {**a["A4"]["slopes"], **a["A4"]["contrasts"]}.items()]
     if "A5" in a:
@@ -755,7 +902,30 @@ def to_markdown(results: Mapping, title: str) -> str:
         for block, test in a["A5"]["tests"].items():
             lines.append(f"| {block} predictors | {test['chi2']:.2f} | {test['df']} | {test['p']:.4f} | "
                          f"{test['p_holm']:.4f} |")
-    lines += ["", "## Decomposition B", "", f"Category: **{b['category']}**.", "",
+    lines += _decomposition_b(b)
+    lines += ["", "## Positive control", "",
+              "The original model with the language model's S_full in place of the network surprisal:", "",
+              "| Variant | SD, bits | Slope per bit | Slope per SD | z | Chi-squared |", "|---|---|---|---|---|---|"]
+    for name, row in results["positive_control"].items():
+        lines.append(f"| {name} | {row['sd_bits']:.2f} | {row['estimate']:+.4f} | {row['estimate_per_sd']:+.4f} | "
+                     f"{row['z']:+.2f} | {row['chi2']:.2f} |")
+    if "networks" in results:
+        n = results["networks"]
+        lines += ["", f"Next to them, the {n['n']} fully trained networks of the reproduction "
+                  "(results/af2019_reproduction.tsv), with surprisal per SD:", "",
+                  "| Network | Slope per SD | z | Chi-squared |", "|---|---|---|---|"]
+        lines += [f"| {fit['network']} | {fit['b']:+.4f} | {fit['z']:+.2f} | {fit['chi2']:.2f} |" for fit in n["fits"]]
+    lines += _robustness_and_held_out(results)
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _decomposition_b(b: Mapping) -> list[str]:
+    lines = ["", "## Decomposition B", ""]
+    if "excluded" in b:
+        return lines + [f"Not analysed: {b['excluded']}."]
+    lines += [f"Category: **{b['category']}**." + (" No category: the fit did not converge (amendment (10))."
+                                                   if b["category"] == NOT_DETERMINED else ""), "",
               "| Quantity | Estimate | SE | z | 95% interval |", "|---|---|---|---|---|"]
     lines += [_row(name, row) for name, row in b["slopes"].items()]
     lines.append(_row("Delta = I_order - I_bag", b["Delta"]))
@@ -777,17 +947,12 @@ def to_markdown(results: Mapping, title: str) -> str:
                          f"{'is' if len(r['below_target']) == 1 else 'are'} below the target. As a sensitivity "
                          "analysis, the slopes divided by the reliability of their predictor: I_bag "
                          f"{c['I_bag']:+.4f}, I_order {c['I_order']:+.4f}, Delta {c['Delta']:+.4f}.")
-    lines += ["", "## Positive control", "",
-              "The original model with the language model's S_full in place of the network surprisal:", "",
-              "| Variant | SD, bits | Slope per bit | Slope per SD | z | Chi-squared |", "|---|---|---|---|---|---|"]
-    for name, row in results["positive_control"].items():
-        lines.append(f"| {name} | {row['sd_bits']:.2f} | {row['estimate']:+.4f} | {row['estimate_per_sd']:+.4f} | "
-                     f"{row['z']:+.2f} | {row['chi2']:.2f} |")
-    if "networks" in results:
-        n = results["networks"]
-        lines += ["", f"For comparison, the {n['n']} fully trained networks of the reproduction: slope per SD "
-                  f"{n['b_min']:+.4f} to {n['b_max']:+.4f}, z {n['z_min']:+.2f} to {n['z_max']:+.2f}, chi-squared "
-                  f"{n['chi2_min']:.2f} to {n['chi2_max']:.2f}."]
+    return lines
+
+
+def _robustness_and_held_out(results: Mapping) -> list[str]:
+    a, b = results["A"], results["B"]
+    lines: list[str] = []
     if "robustness" in results:
         lines += ["", "## Robustness", "",
                   "R1 uncorrected word probabilities; R2 open-class targets only; R3 bag mixture without the "
@@ -799,15 +964,20 @@ def to_markdown(results: Mapping, title: str) -> str:
         for name, row in rows.items():
             left = (f"{row['A']['A4']['category']} | {row['A']['A4']['slopes']['S_resid']['estimate']:+.4f} | "
                     f"{row['A']['drop_A1_A2']:+.2f} | {row['A']['drop_A1_A3']:+.2f}" if "A" in row else "| | |")
-            right = (f"{row['B']['category']} | {row['B']['Delta']['estimate']:+.4f} | "
-                     f"[{row['B']['Delta']['low']:+.4f}, {row['B']['Delta']['high']:+.4f}]" if "B" in row else "| |")
+            if "B" not in row:
+                right = "| |"
+            elif "excluded" in row["B"]:
+                right = "excluded | |"
+            else:
+                right = (f"{row['B']['category']} | {row['B']['Delta']['estimate']:+.4f} | "
+                         f"[{row['B']['Delta']['low']:+.4f}, {row['B']['Delta']['high']:+.4f}]")
             lines.append(f"| {name} | {row['n_trials']} | {left} | {right} |")
     if "held_out" in results:
         lines += ["", "## Held-out prediction", "",
                   "Baseline: the controls and a natural cubic spline of S_full with 4 degrees of freedom. Gain is "
                   "the Gaussian log density of the held-out trials under the model with one more predictor minus "
-                  "that under the baseline; p from a sign-flip test over the units, Holm-corrected over the four "
-                  "predictors."]
+                  "that under the baseline; p from a sign-flip test over the units, Holm-corrected over the "
+                  "predictors of one unit (amendment (11))."]
         units = {"blocks": "participant x sentence blocks (every held-out word is known from other participants)",
                  "sentences": "whole sentences (no held-out word is known)"}
         for key, h in results["held_out"].items():
@@ -815,9 +985,8 @@ def to_markdown(results: Mapping, title: str) -> str:
                       f"density per trial {h['baseline']['log_density_per_trial']:.5f} nats.", "",
                       "| Added | Gain per trial, nats | Total gain, nats | Share of units that gain | p | p, Holm |",
                       "|---|---|---|---|---|---|"]
-            for name in HELD_OUT_EXTRA:
+            for name in [name for name in HELD_OUT_EXTRA if name in h]:
                 row = h[name]
                 lines.append(f"| {name} | {row['gain_per_trial']:+.6f} | {row['gain_total']:+.2f} | "
                              f"{row['share_of_blocks_better']:.3f} | {row['p']:.4f} | {row['p_holm']:.4f} |")
-    lines.append("")
-    return "\n".join(lines)
+    return lines

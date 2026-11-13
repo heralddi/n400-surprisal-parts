@@ -45,8 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     results_dir = repo_root() / "results"
     out = args.out or results_dir
-    if args.simulate and (args.out is None or out.resolve() == results_dir.resolve()):
-        print("error: --simulate needs --out with a folder other than results/", file=sys.stderr)
+    if args.simulate and (args.out is None or out.resolve() == results_dir.resolve()
+                          or results_dir.resolve() in out.resolve().parents):
+        print("error: --simulate needs --out with a folder outside results/", file=sys.stderr)
         return 1
 
     started = time.time()
@@ -55,11 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, FileNotFoundError, lists.DecisionError, features.FeatureError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
-    used = inputs.source["draws_used"]
-    if not args.simulate and (used["m_bag"] < features.BRIDGE_MIN_BAG_DRAWS
-                              or used["m_ctrl"] < features.BRIDGE_MIN_CTRL_DRAWS):
-        print(f"error: the scores hold {used['m_bag']} bag and {used['m_ctrl']} control draws per target; the "
-              "model needs the extended design", file=sys.stderr)
+    excluded = n400.decomposition_b_excluded(inputs)
+    if excluded and not args.simulate:
+        print(f"error: {excluded}", file=sys.stderr)
         return 1
     frame = n400.assemble(inputs.trials, inputs.targets, inputs.parts, inputs.labels)
     if args.simulate:
@@ -77,8 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     elif (results_dir / f"n400_{args.slug}.json").is_file():
         maximum_likelihood = json.loads((results_dir / f"n400_{args.slug}.json").read_text(encoding="utf-8"))["B"]
         result["maximum_likelihood_category"] = maximum_likelihood["category"]
-        result["more_conservative_category"] = bayes.more_conservative(result["category"],
-                                                                       maximum_likelihood["category"])
+        result["category_reported_first"] = (bayes.more_conservative(result["category"],
+                                                                     maximum_likelihood["category"])
+                                             if result["usable"] else maximum_likelihood["category"])
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"{stem}.json", "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=2)
@@ -87,7 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     delta = result["Delta"]
     print(f"{args.slug}: category {result['category']}, Delta {delta['mean']:+.4f} [{delta['low']:+.4f}, "
           f"{delta['high']:+.4f}], {result['divergences']} divergent transitions, largest R-hat "
-          f"{result['max_rhat']:.3f}; wrote {stem}.json and {stem}.md ({time.time() - started:.0f} s)")
+          f"{result['max_rhat']:.3f}, smallest effective sample size {result['min_ess']:.0f}, "
+          f"{'usable' if result['usable'] else 'NOT usable'} after {len(result['attempts'])} run(s); wrote "
+          f"{stem}.json and {stem}.md ({time.time() - started:.0f} s)")
     return 0
 
 
