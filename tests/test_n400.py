@@ -20,6 +20,7 @@ from scipy import stats
 from n400parts import data, decompose, design, features, lmm, n400, score, toylm
 from n400parts import design_analysis as da
 from n400parts.fetch import repo_root
+from _compare import assert_same
 
 REFERENCE = {
     "b_star": 0.4,
@@ -179,7 +180,7 @@ def test_assemble_attaches_centred_predictors(blind):
 def test_simulated_response_depends_on_scenario_and_seed(blind):
     frame = n400.assemble(blind.trials, blind.targets, blind.parts, blind.labels)
     one = n400.simulated_response(frame, "B-1", REFERENCE, 1)
-    assert np.array_equal(one, n400.simulated_response(frame, "B-1", REFERENCE, 1))
+    np.testing.assert_allclose(n400.simulated_response(frame, "B-1", REFERENCE, 1), one, rtol=1e-9, atol=1e-12)
     assert not np.array_equal(one, n400.simulated_response(frame, "B-1", REFERENCE, 2))
     assert not np.array_equal(one, n400.simulated_response(frame, "B-2", REFERENCE, 1))
     null = n400.simulated_response(frame, "null", REFERENCE, 1)
@@ -250,12 +251,12 @@ def test_the_sentence_bootstrap_is_reproducible_and_independent_of_the_processes
     one = n400.bootstrap_replicates(under_a.trials, under_a.targets, [0, 1, 2, 3], 7)
     assert [row["rep"] for row in one] == [0, 1, 2, 3]
     again = n400.bootstrap_replicates(under_a.trials, under_a.targets, [2], 7)
-    assert again[0] == one[2]
+    assert_same(again[0], one[2])
     assert n400.bootstrap_replicates(under_a.trials, under_a.targets, [2], 8)[0] != one[2]
     for row in one:
         assert row["drop_A1_A2"] == pytest.approx(row["A1"] - row["A2"])
     spread = n400.spread(n400.bootstrap_replicates, 4, 2, under_a.trials, under_a.targets, 7, "N400")
-    assert spread == one
+    assert_same(spread, one)
     found = n400.bootstrap_drops(under_a.trials, under_a.targets, n_boot=4, seed=7)
     values = [row["drop_A1_A3"] for row in one]
     assert found["drop_A1_A3"]["low"] == pytest.approx(np.percentile(values, 2.5))
@@ -573,7 +574,7 @@ def test_held_out_comparison_finds_a_part_that_counts(blind):
     # with whole sentences held out no item effect can stand in for a part that counts
     both = n400.held_out_comparisons(data_b1.trials, data_b1.targets, data_b1.parts, n_folds=3, n_flips=2000)
     assert list(both) == ["blocks", "sentences"]
-    assert both["blocks"] == found                       # the same folds and the same flips every time
+    assert_same(both["blocks"], found)                   # the same folds and the same flips every time
     sentences = both["sentences"]
     assert sentences["n_blocks"] == 24
     assert sentences["I_bag"]["gain_total"] > 20 and sentences["I_bag"]["p"] < 0.01
@@ -712,3 +713,16 @@ def test_the_script_on_the_real_design_with_a_simulated_response(raw, tmp_path, 
     report = (tmp_path / "n400_gpt2_simulated_B-3.md").read_text(encoding="utf-8")
     assert report.startswith("# N400 models on a response simulated from scenario B-3 (not a result)")
     assert not (repo_root() / "results" / "n400_gpt2_simulated_B-3.json").exists()
+
+
+def test_repeated_results_are_compared_up_to_rounding():
+    # the two runs of the held-out comparison on one laptop differed like this
+    first = {"I_bag": {"gain_per_trial": 0.0019295150864050972, "gain_total": 2.523805733017867, "n": 240}}
+    second = {"I_bag": {"gain_per_trial": 0.001929515086405104, "gain_total": 2.523805733017876, "n": 240}}
+    assert_same(first, second)
+    with pytest.raises(AssertionError):
+        assert_same(first, {"I_bag": {**second["I_bag"], "gain_total": 2.5239}})
+    with pytest.raises(AssertionError):
+        assert_same(first, {"I_bag": {**second["I_bag"], "n": 241}})
+    with pytest.raises(AssertionError):
+        assert_same([1.0, 2.0], [1.0])

@@ -16,6 +16,7 @@ import pytest
 from n400parts import data, lmm
 from n400parts import design_analysis as da
 from n400parts.fetch import repo_root, sha256_file
+from _compare import assert_same
 
 REFERENCE = {
     "b_star": 0.5,
@@ -279,7 +280,8 @@ def test_simulation_is_reproducible_and_recovers_the_effects(frame, decompositio
     records = da.simulate(frame, decomposition, effects, REFERENCE, 4, seed)
     assert [r["rep"] for r in records] == [0, 1, 2, 3]
     again = da.simulate(frame, decomposition, effects, REFERENCE, [2], seed)
-    assert again[0]["estimates"] == records[2]["estimates"] and again[0]["category"] == records[2]["category"]
+    assert_same(again[0]["estimates"], records[2]["estimates"])
+    assert again[0]["category"] == records[2]["category"]
     other = da.simulate(frame, decomposition, effects, REFERENCE, [2], da.scenario_stream(3, decomposition, 2))
     assert other[0]["estimates"] != records[2]["estimates"]
     true = da.truth(decomposition, effects)
@@ -298,7 +300,7 @@ def test_simulation_does_not_depend_on_the_number_of_processes(frame):
     one = da.simulate_parallel(frame, "B", effects, REFERENCE, 6, [1, 1, 0], jobs=1)
     three = da.simulate_parallel(frame, "B", effects, REFERENCE, 6, [1, 1, 0], jobs=3)
     assert [r["rep"] for r in three] == [0, 1, 2, 3, 4, 5]
-    assert [r["estimates"] for r in three] == [r["estimates"] for r in one]
+    assert_same([r["estimates"] for r in three], [r["estimates"] for r in one])
 
 
 def test_surprisal_chi_squared_and_its_drops(frame):
