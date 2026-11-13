@@ -77,9 +77,10 @@ data/lists/closed_class.tsv labels every analysable type closed or open:
 closed covers determiners, pronouns (possessives included), prepositions and
 particles, conjunctions and subordinators, auxiliaries and modals, negation
 and infinitival to; a type with several uses takes its majority use in these
-sentences. The labels were proposed by the engineer and are reviewed by the
-author before the N400 is analysed; the review happens on a local copy of the
-words (scripts/make_review_lists.py), and only ids and labels are committed.
+sentences. The labels are proposed by this rule and reviewed against the
+sentences before the N400 is analysed; the review happens on a local copy of
+the words (scripts/make_review_lists.py), and only ids and labels are
+committed.
 
 Linguistic predictors (decomposition A), computed once per token from the
 displayed sentences and committed by integer item id:
@@ -377,7 +378,7 @@ were reworded afterwards to state the rule.
 ### 2026-11-10 (2): more draws per target
 
 Quality control of the first GPT-2 scores (results/qc/gpt2_m50_20.md; no EEG
-data involved) gave split-half reliabilities of 0.853 for I_bag and 0.944 for
+data involved) gave split-half reliabilities of 0.852 for I_bag and 0.944 for
 I_order, below the 0.98 that section 5 requires. Section 5 says to rescore
 with doubled M. The error variances estimated from the split halves predict
 that doubling would reach only about 0.92 and 0.97, so the rule as written
@@ -386,7 +387,7 @@ condition: 20 random contexts estimate S_ctrl poorly, and the log of so noisy
 a mean is also biased upward, by about 0.11 bits at the median target.
 
 The design is therefore extended to M_bag = 300 and M_ctrl = 500, for which
-the same calculation predicts 0.988 and 0.990. The extended tables begin with
+the same calculation predicts 0.988 and 0.989. The extended tables begin with
 the first design (cut to 50 and 20 draws they have its SHA-256 values), so
 the first scores remain valid for those draws. With the extension a model
 processes 907,177 sequences (python -m n400parts.score --dry-run). The values
@@ -554,7 +555,7 @@ The extended design was scored on 2026-11-10: 907,177 sequences, 912,024
 rows (derived/scores/gpt2/manifest.json). The check against the released
 GPT-2 values gives the same largest difference as before, 2.69e-4 nats over
 1,476 words. The second run also reproduces the first: the three
-whole-sentence passes are identical, the 73,197 sequences that both runs
+whole-sentence passes are identical, the 73,197 rows that both runs
 scored differ by at most 4.7e-5 nats in any log-probability, and the
 decomposition cut to the first 50 and 20 draws agrees with the first scores
 to 2.1e-5 bits.
@@ -594,3 +595,54 @@ I_bag. The difference is -0.003, with a sentence-bootstrap 95% interval from
 increment for I_order, is not borne out. Not part of the planned comparison
 and reported as an observation only: semantic distance adds 0.048 to the
 R-squared of I_bag and nothing to that of I_order.
+
+### 2026-11-13 (9): editorial corrections
+
+Made in place before any model of the N400 with the new predictors was
+fitted. They change no definition, procedure or analysis, and they are the
+only edits of earlier text, which the first paragraph of this plan rules
+out otherwise.
+
+- Section 3: the sentence on how the word-type labels are made and reviewed
+  was reworded so that it describes the procedure, as amendment (1) does.
+- Amendment (2): two rounded figures, 0.852 (not 0.853) and 0.989 (not
+  0.990).
+- Amendment (8): the first run stored its 68,513 sequences in 73,197 rows;
+  the comparison is over those rows, which the text had called sequences.
+
+### 2026-11-13 (10): fits that do not converge
+
+The plan did not say what happens when a fit does not converge. A
+maximum-likelihood fit counts as converged when the checks of the model
+engine pass (src/n400parts/lmm.py). A fit that started from the estimates
+of an earlier fit and does not converge is fitted again from the engine's
+default starting values. If a model of sections 6 and 7 still does not
+converge, its estimates are reported with a note and no category is read
+from it; a likelihood-ratio test carries the note when either of its two
+fits did not converge. A replicate of the sentence bootstrap in which one of
+its four fits does not converge is left out of the interval, and the number
+left out is reported. Every report lists every fit that did not converge.
+
+The Bayesian fit counts only if it has no divergent transitions and, for
+every fixed effect, the residual SD and every random-effect SD, a split
+R-hat of at most 1.01 and an effective sample size of at least 400.
+Otherwise it is run once more with 2,000 warm-up and 2,000 kept draws per
+chain and a target acceptance of 0.95. If that run fails too, the Bayesian
+fit is reported as not usable, its category is not used, and the
+maximum-likelihood category stands alone; if the maximum-likelihood fit of
+decomposition B has no category, a usable Bayesian category is reported on
+its own. The effective sample size is now computed as Stan and ArviZ
+compute it for the mean (split chains, without rank normalisation); the
+earlier formula could differ from it by a few percent. On a response
+simulated from scenario B-2 the planned run fell short for the intercept
+(R-hat 1.018, effective sample size 218), and the second run met the
+criteria (1.003 and 1,289).
+
+### 2026-11-13 (11): the family of the held-out tests
+
+Section 7 corrects the held-out tests with Holm "over the tests run", and
+amendment (7) runs the comparison twice, with participant x sentence blocks
+and with whole sentences as the unit. The correction runs over the tests of
+one unit. The two units are two ways of asking the same question and are
+reported side by side. A model that section 5 excludes from the inference
+of decomposition B is compared on S_syntax and S_semantic only.
