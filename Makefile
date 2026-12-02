@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: fetch test test-slow test-parse test-stats reproduce score after-scoring review-lists annotate decomp-a qc bridge design-analysis n400 bayes
+.PHONY: fetch test test-slow test-parse test-stats reproduce score after-scoring review-lists annotate decomp-a qc bridge design-analysis n400 bayes figures
 
 # Download the pinned source files into data/raw/ and check their SHA-256.
 fetch:
@@ -91,3 +91,8 @@ n400:
 bayes:
 	$(PYTHON) scripts/fit_bayes.py gpt2 --recorded
 	$(PYTHON) scripts/fit_n400.py gpt2 --report-only
+
+# The figures of the main results, from results/n400_gpt2*.json (figures/);
+# run again after `make n400` or `make bayes`.
+figures:
+	$(PYTHON) scripts/make_figures.py
