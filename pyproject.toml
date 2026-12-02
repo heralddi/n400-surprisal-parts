@@ -9,7 +9,7 @@ description = "Language-model surprisal taken apart by linguistic structure and 
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Herald Bao Di" }]
+authors = [{ name = "Herald Di" }]
 requires-python = ">=3.12"
 # The numerical stack is needed by everything except the data fetcher.
 # It is repeated as the "core" extra below, so that every group of
