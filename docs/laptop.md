@@ -1,9 +1,12 @@
 # Scoring the design sequences on a laptop
 
-The language-model scoring is the one step that does not run in the analysis
-container. It needs torch, a few gigabytes of disk for the packages and the
-model weights, and internet access to the Hugging Face Hub on first use.
-Everything below is run from a fresh clone.
+The language-model scoring runs in an environment of its own (the `laptop`
+extra: torch and transformers). It needs a few gigabytes of disk for the
+packages and the model weights, and internet access to the Hugging Face Hub
+on first use. Everything below is run from a fresh clone. The committed
+scores were made with Python 3.14.0, torch 2.12.1 and transformers 5.12.1 on
+an arm64 Mac (derived/scores/gpt2/manifest.json); the commands work with
+Python 3.12 as well, as in CI.
 
 ## 1. Set up
 
@@ -81,34 +84,31 @@ same inputs, and the analysis refuses scores whose manifest does not match
 the committed design and decisions. To score a model from scratch, delete its
 work/ folder.
 
-### Scoring again after the design was extended
+### How the committed scores were made
 
 The first scores (2026-11-09) were made with 50 bag and 20 control draws per
 target. The design now holds 300 and 500; results/qc/gpt2_m50_20.md shows
-why. The old work folder belongs to the first design, and a run that finds
-it stops with a message saying so, so delete it first:
+why. A work folder left from another design is refused with a message saying
+so; delete it to score afresh. The first run processed 68,513 sequences in 5
+minutes 3 seconds on a laptop CPU; the 907,177 sequences of the
+extended design took one hour on 2026-11-10. The run can be interrupted and
+resumed as before. After scoring:
 
 ```
-git pull
-rm -rf derived/scores/gpt2/work
-python -m n400parts.score --config configs/laptop.toml --dry-run
-python -m n400parts.score --config configs/laptop.toml
 make after-scoring
 ```
 
-The first run processed 68,513 sequences in 5 minutes 3 seconds on the
-author's laptop; the 907,177 sequences of the extended design took one hour
-on 2026-11-10. The run can be interrupted and resumed as before.
-
-`make after-scoring` needs no torch. It produces again every report that is
-computed from the scores and records their SHA-256: the check against the
-released values, the quality control (results/qc/gpt2_m300_500.json and .md:
-the Monte Carlo noise of the decomposition with the new scores), the
-surprisal regression and the bridge. Commit them together with the scores.
-A report that still names the earlier scores fails tests/test_results.py,
-which says what to run. The design analysis of decomposition B
-(`python scripts/run_design_analysis.py --only B`) also starts from the
-scores; it takes a few minutes and is run in the analysis environment.
+`make after-scoring` needs no torch. It produces again the reports that are
+computed from the scores without the N400 amplitudes and record the scores'
+SHA-256: the check against the released values, the quality control
+(results/qc/gpt2_m300_500.json and .md: the Monte Carlo noise of the
+decomposition with the new scores), the surprisal regression and the bridge.
+Commit them together with the scores. A report computed from earlier scores
+fails tests/test_results.py, which says what to run. The rest of the analysis
+starts from the scores as well and is run in the analysis environment of the
+README ("Running it"), in this order: the design analysis
+(`make design-analysis`), the N400 models (`make n400`), the Bayesian model
+(`make bayes`, in the stats environment) and the figures (`make figures`).
 
 To add the optional secondary models, remove the leading `# ` from their
 lines in configs/laptop.toml, or name them on the command line:
@@ -136,9 +136,9 @@ away. The check always writes to results/checks/ in the repository, also with
 GPT-2 small's released values, which is only a smoke test and is flagged as
 such.
 
-Optionally, compare with the wordsprobability package (its compatibility
-with transformers 5 has not been checked; if the import fails, say so in the
-notes and skip this):
+Optionally, compare with the wordsprobability package (version 0.17; the
+committed comparison for GPT-2 small is
+results/checks/wordsprobability_gpt2.json):
 
 ```
 pip install -e '.[check]'

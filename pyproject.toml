@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "n400-surprisal-parts"
-version = "0.1.0"
-description = "Splitting language-model surprisal into context parts and relating them to single-trial N400 amplitudes"
+version = "1.0.0"
+description = "Language-model surprisal taken apart by linguistic structure and by ablation of the context, and related to single-trial N400 amplitudes"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Herald Bao Di" }]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 # The numerical stack is needed by everything except the data fetcher.
 # It is repeated as the "core" extra below, so that every group of
 # dependencies can be named on its own.
@@ -35,15 +35,17 @@ dev = [
 # compiler.
 stats = [
     "pymc==6.4.0",
+    "pytensor==3.3.8",
 ]
-# Language-model scoring on a laptop; never installed in the analysis container.
+# Language-model scoring (docs/laptop.md), in an environment of its own.
 laptop = [
     "torch==2.12.1",
     "transformers==5.12.1",
     "tokenizers",
 ]
-# Cross-check against the wordsprobability package. Its own setup.py pins
-# nothing, and whether it works with transformers 5.x is not yet checked.
+# Cross-check against the wordsprobability package
+# (scripts/check_wordsprobability.py). Its own setup.py pins nothing;
+# results/checks/wordsprobability_gpt2.json was made with version 0.17.
 check = [
     "wordsprobability==0.17",
 ]

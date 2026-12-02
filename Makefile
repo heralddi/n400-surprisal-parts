@@ -24,8 +24,10 @@ test-parse:
 test-stats:
 	$(PYTHON) -m pytest -m stats
 
-# Refit all 162 networks (resumable, see scripts/reproduce_af2019.py --help),
-# then look closer at the networks that differ most from the published fits.
+# Refit all 162 networks, then look closer at the networks that differ most
+# from the published fits. Networks already in results/ are skipped, so that an
+# interrupted run resumes; to refit from scratch, write elsewhere with --out
+# (see scripts/reproduce_af2019.py --help and the README).
 reproduce:
 	$(PYTHON) scripts/reproduce_af2019.py
 	$(PYTHON) scripts/check_af2019_mismatches.py
@@ -35,9 +37,11 @@ reproduce:
 score:
 	$(PYTHON) -m n400parts.score --config configs/laptop.toml
 
-# After a model was scored (again): every report that is computed from the
-# scores and records their SHA-256 (no torch, no EEG data). Commit them with
-# the scores; tests/test_results.py fails for a report left behind.
+# After a model was scored (again): the reports that are computed from the
+# scores without the N400 amplitudes (no torch). Commit them with the scores.
+# The design analysis, the N400 models, the Bayesian model and the figures
+# start from the scores as well (docs/laptop.md gives the order);
+# tests/test_results.py fails for any report left behind.
 after-scoring:
 	$(PYTHON) -m n400parts.score --config configs/laptop.toml --check devarda
 	$(PYTHON) scripts/run_qc.py gpt2

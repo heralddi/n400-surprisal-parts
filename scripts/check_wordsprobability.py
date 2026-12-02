@@ -1,6 +1,6 @@
 """Compare our full-pass surprisals with the wordsprobability package (laptop only).
 
-    pip install -e '.[check]'          # wordsprobability; its compatibility with transformers 5 is unverified
+    pip install -e '.[check]'          # wordsprobability 0.17, as for results/checks/wordsprobability_gpt2.json
     python scripts/check_wordsprobability.py                      # gpt2 and pythia-160m, if scored
     python scripts/check_wordsprobability.py --models gpt2
 

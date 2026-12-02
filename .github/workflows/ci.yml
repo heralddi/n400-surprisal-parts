@@ -39,8 +39,7 @@ jobs:
           python-version: "3.12"
       - name: Install CPU torch
         # The CPU wheel is a fraction of the size of the default PyPI build;
-        # whether download.pytorch.org is reachable from Actions is unverified,
-        # so fall back to the PyPI wheel.
+        # if download.pytorch.org cannot be reached, the PyPI wheel is used.
         run: |
           pip install torch==2.12.1 --index-url https://download.pytorch.org/whl/cpu \
             || pip install torch==2.12.1

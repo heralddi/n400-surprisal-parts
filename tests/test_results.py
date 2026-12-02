@@ -25,7 +25,6 @@ REPORTS = [
     ("results/n400_gpt2.json", ("source", "scores_sha256"), "python scripts/fit_n400.py gpt2 --recorded"),
     ("results/n400_gpt2_bayes.json", ("source", "scores_sha256"), "python scripts/fit_bayes.py gpt2 --recorded"),
 ]
-NOT_YET = {"results/n400_gpt2.json", "results/n400_gpt2_bayes.json"}  # written once the N400 is analysed
 
 
 def read(path: str) -> dict:
@@ -45,8 +44,6 @@ def test_the_scored_table_is_the_one_its_manifest_describes(manifest):
 @pytest.mark.parametrize("path, keys, command", REPORTS)
 def test_report_names_the_committed_scores(manifest, path, keys, command):
     if not (repo_root() / path).is_file():
-        if path in NOT_YET:
-            pytest.skip(f"{path} does not exist yet")
         pytest.fail(f"{path} is missing; run `{command}`")
     found = read(path)
     for key in keys:

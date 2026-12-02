@@ -1,6 +1,7 @@
 # Data provenance and terms
 
-Nothing in this folder except this file and `sources.toml` is part of the
+Nothing in this folder except this file, `sources.toml` and the word-type
+decisions in `lists/` (type ids and labels, without the words) is part of the
 repository. The source data are fetched at pinned commits into `data/raw/`,
 which git ignores, and are never re-hosted.
 

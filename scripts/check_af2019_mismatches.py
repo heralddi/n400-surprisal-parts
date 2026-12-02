@@ -111,7 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-gap", type=float, default=1e-4,
                         help="also take rows within tolerance whose |d chi2| is at least this (default 1e-4)")
     parser.add_argument("--nets", help="comma-separated surprisal.csv columns, instead of choosing from the table")
-    parser.add_argument("--out", type=Path, default=RESULTS / "af2019_mismatches.tsv")
+    parser.add_argument("--out", type=Path, default=RESULTS / "af2019_mismatches.tsv",
+                        help="output table (default: results/af2019_mismatches.tsv)")
     parser.add_argument("--raw-dir", type=Path, default=None, help="fetched data (default data/raw)")
     args = parser.parse_args(argv)
 
