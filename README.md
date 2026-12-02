@@ -33,11 +33,10 @@ One language model and one data set, so none of this is a general claim.
   SD and z are smaller in size than those of every one of them.
 - **A.** Per bit, the syntactic and the semantic part of surprisal do not
   differ detectably from the residual. The design analysis I ran beforehand
-  says these contrasts could only have detected differences two to three
-  times the size of the networks' average surprisal effect, so this means
-  "can't tell", not "the same". The four syntactic measures themselves do
-  improve the N400 model beyond surprisal (likelihood-ratio chi-squared 25.0
-  on 4 df, p < 0.001).
+  suggests these contrasts could only detect differences two to three times
+  the size of the networks' average surprisal effect. Smaller differences
+  remain unresolved. Adding the four syntactic measures to the surprisal
+  model improved the fit (likelihood-ratio chi-squared 25.0 on 4 df, p < 0.001).
 - **B.** The order part has a reliable slope, in the direction of a surprisal
   effect. Whether a bit of order information counts for more than a bit of
   bag information sits right on the edge: by maximum likelihood the interval
